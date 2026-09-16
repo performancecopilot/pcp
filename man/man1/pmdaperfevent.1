@@ -56,7 +56,7 @@ also visible and can be enabled at run time by using
 .BR pmstore (1)
 to set
 .I perfevent.hwcounters.<counter>.enabled
-to one, provided that the PMDA is permitted to open the event at that point.
+to one.
 .PP
 The PMDA configures the counters to count events in both user and kernel mode.
 This means that the hardware counters are unavailable to use by normal
@@ -121,7 +121,18 @@ be created or is not writable, output is written to the standard error instead.
 .TP
 .B \-U
 User account under which to run the agent.
-The default is the privileged "root" account.
+The default is the unprivileged "pcp" account.
+.RS
+.PP
+An unprivileged agent is usually not permitted to open an event once it is
+running, so every usable event discovered in /sys/bus/event_source/devices is
+opened during startup, at a cost of one file descriptor per event per CPU.
+Those not mentioned in the configuration file do not count until they are
+enabled with
+.BR pmstore (1).
+.PP
+With the "root" account they are only opened when they are first enabled.
+.RE
 .TP
 .B \-i
 listen on given port number for connection from

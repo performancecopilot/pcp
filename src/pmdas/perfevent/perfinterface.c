@@ -53,6 +53,19 @@ const char *perf_strerror(int err)
     return ret;
 }
 
+/* When set, every dynamic event discovered in sysfs is opened during setup,
+ * not just those listed in the [dynamic] section of the configuration file.
+ * Such events are opened in the disabled state so that they can later be
+ * enabled with pmStore(3) without needing the privileges that the PMDA has
+ * dropped by then.
+ */
+static int perf_preopen_all;
+
+void perf_set_preopen(int preopen)
+{
+    perf_preopen_all = preopen;
+}
+
 static void free_eventcpuinfo(eventcpuinfo_t *del)
 {
     if(NULL == del)
@@ -768,6 +781,29 @@ static int event_stash_open(event_t *ev, int quiet)
 }
 
 /*
+ * Open the events that were discovered but not configured, so that they are
+ * ready for pmStore, and leave them disabled.  The configured events must be
+ * open already: they have the first call on the file descriptors.
+ */
+static void preopen_unconfigured_events(event_t *events, int nevents)
+{
+    int i, failed = 0, error = 0;
+
+    for (i = 0; i < nevents; i++) {
+        if (events[i].user_enabled || events[i].ncpus_configured == 0)
+            continue;
+        if (event_stash_open(&events[i], 1) < 0) {
+            error = errno;
+            failed++;
+        }
+    }
+
+    if (failed)
+        pmNotifyErr(LOG_WARNING, "unable to open %d unconfigured events, last error: %s\n",
+                    failed, strerror(error));
+}
+
+/*
  * Setup the dynamic events
  */
 static int perf_setup_dynamic_events(perfdata_t *inst,
@@ -874,6 +910,9 @@ static int perf_setup_dynamic_events(perfdata_t *inst,
             ret = 0;
         }
     }
+
+    if (perf_preopen_all)
+        preopen_unconfigured_events(events + inst->nevents, nevents - inst->nevents);
 
     inst->events = events;
     inst->nevents = nevents;
@@ -1185,7 +1224,7 @@ int perf_counter_open_late(perfhandle_t *inst, int idx)
     {
         /* Opening a system wide counter needs either a permissive
          * kernel.perf_event_paranoid setting or CAP_PERFMON, and by now the
-         * PMDA is running as an unprivileged user.
+         * PMDA is usually running as an unprivileged user.
          */
         pmNotifyErr(LOG_INFO, "unable to open counter \"%s\" on demand: %s\n",
                     event->name, strerror(errno));

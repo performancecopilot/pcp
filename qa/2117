@@ -82,8 +82,8 @@ _values()
     | tee -a $seq_full \
     | $PCP_AWK_PROG '
 	{ if ($2 > 0)		print $1, "has values"
-	  else if ($2 == 0)	print $1, "no instances"
-	  else			print $1, "no values" }'
+	  else if ($2 == 0)	print $1, "no values"
+	  else			print $1, "error" }'
 }
 
 # perfevent.active counts the counters read on the last fetch, so it is zero

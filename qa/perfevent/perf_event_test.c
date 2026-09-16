@@ -1369,6 +1369,42 @@ void test_derived_source_opened_late(void)
     unsetenv("SYSFS_PREFIX");
 }
 
+void test_preopen_dynamic_events(void)
+{
+    perfhandle_t *h;
+    perf_counter *data;
+    perf_derived_counter *derived = NULL;
+    int size, derivedsize = 0, exhausted, configured, i;
+    const int cpus_per_event = 4;
+
+    printf(" ===== %s ====\n", __FUNCTION__);
+    setenv("SYSFS_PREFIX", "./fakefs/syspmu", 1);
+    perf_set_preopen(1);
+
+    for (exhausted = 0; exhausted < 2; exhausted++) {
+        init_mock();
+        /* leave only enough file descriptors for the configured event */
+        for (i = cpus_per_event; exhausted && i < RETURN_VALUES_COUNT; i++)
+            perf_event_open_retvals[i] = -1;
+
+        data = NULL;
+        size = 0;
+        h = perf_event_create("config/test_preopen.txt");
+        assert(h != NULL);
+        assert(perf_get(h, &data, &size, &derived, &derivedsize) == cpus_per_event);
+        for (i = 0; i < size; i++) {
+            configured = !strcmp(data[i].name, "pmu2.cm_event3");
+            assert(perf_counter_get_user_enabled(h, i) == configured);
+            assert((data[i].ninstances > 0) == (configured || !exhausted));
+        }
+        perf_event_destroy(h);
+        perf_counter_destroy(data, size, derived, derivedsize);
+    }
+
+    perf_set_preopen(0);
+    unsetenv("SYSFS_PREFIX");
+}
+
 int runtest(int n)
 {
     init_mock();
@@ -1495,6 +1531,9 @@ int runtest(int n)
             break;
         case 39:
             test_derived_source_opened_late();
+            break;
+        case 40:
+            test_preopen_dynamic_events();
             break;
         default:
             ret = -1;

@@ -1,0 +1,3 @@
+# The configured event is discovered after the ones that are not
+[dynamic]
+pmu2.cm_event3

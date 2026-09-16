@@ -195,8 +195,7 @@ static const char *dynamic_helptab[] =
     "Whether this counter is collecting.  Store one to enable the counter, zero to\n"
     "disable it.  The counter only collects when this is one, perfevent.control.enabled\n"
     "is one and no perfalloc(1) lock is held.  Counters that were discovered but not\n"
-    "listed in the [dynamic] section of perfevent.conf have no file descriptors open;\n"
-    "enabling one of those needs permission to open a counter at runtime."
+    "listed in the [dynamic] section of perfevent.conf are initially disabled."
 };
 
 static const char *dynamic_derived_helptab[] =
@@ -291,11 +290,14 @@ static int perfevent_fetchCallBack(pmdaMetric *mdesc, unsigned int inst, pmAtomV
     const perf_data *pdata = NULL;
     const perf_derived_data *pddata = NULL;
 
+    /* Being switched off is the normal state of the events which were not
+     * configured, so it is reported as no values and not as an error.
+     */
     if (cluster >= NUM_STATIC_DERIVED_CLUSTERS + NUM_STATIC_CLUSTERS + nhwcounters) {
         perf_counter_list *clist;
 
         if (pinfo->derived_counter->counter_disabled)
-            return PM_ERR_VALUE;
+            return PMDA_FETCH_NOVALUES;
         /* While collection is globally paused, perf_get_r() keeps the last
          * sample.  Check current per-counter requests as well, since a source
          * may have been disabled since that sample was taken.
@@ -304,7 +306,7 @@ static int perfevent_fetchCallBack(pmdaMetric *mdesc, unsigned int inst, pmAtomV
             int idx = clist->counter - hwcounters;
 
             if (!perf_counter_desired_one(perfif, idx))
-                return PM_ERR_VALUE;
+                return PMDA_FETCH_NOVALUES;
         }
         pddata = &(pinfo->derived_counter->data[inst]);
     } else {
@@ -316,10 +318,10 @@ static int perfevent_fetchCallBack(pmdaMetric *mdesc, unsigned int inst, pmAtomV
 	    return 1;
 	}
 	if (pinfo->hwcounter->counter_disabled)
-	    return PM_ERR_VALUE;
+	    return PMDA_FETCH_NOVALUES;
 	/* a counter switched off with pmStore has instances but no values */
 	if (!perf_counter_desired_one(perfif, pinfo->counter_index))
-	    return PM_ERR_VALUE;
+	    return PMDA_FETCH_NOVALUES;
 	pdata = &(pinfo->hwcounter->data[inst]);
     }
 
@@ -959,6 +961,11 @@ int main(int argc, char **argv)
     }
     if (err)
         usage();
+
+    /* Only root can count on being able to open events later on, any other
+     * user needs them opened before the privileges are dropped.
+     */
+    perf_set_preopen(strcmp(username, "root") != 0);
 
     pmdaOpenLog(&dispatch);
     perfevent_init(&dispatch);
