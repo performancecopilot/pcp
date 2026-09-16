@@ -49,8 +49,14 @@ round-robin assignment of uncore counters needed for some AMD chips.
 .PP
 The PMDA also counts for events exposed in the kernel via
 /sys/bus/event_source/devices directory. The PMU device name and the event
-name must be mentioned in the configuration file. Otherwise, the metric won't
-be available to monitor through this PMDA.
+name must be mentioned in the configuration file for the event to be monitored
+from startup.
+If that file has a [dynamic] section, even an empty one, the other events are
+also visible and can be enabled at run time by using
+.BR pmstore (1)
+to set
+.I perfevent.hwcounters.<counter>.enabled
+to one, provided that the PMDA is permitted to open the event at that point.
 .PP
 The PMDA configures the counters to count events in both user and kernel mode.
 This means that the hardware counters are unavailable to use by normal

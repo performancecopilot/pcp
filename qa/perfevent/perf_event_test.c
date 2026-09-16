@@ -37,6 +37,20 @@ void test_init()
     assert(nevents == 2);
     assert(data != NULL);
 
+    /* Enabling an already opened counter must not open it again, even if
+     * the user has temporarily switched it off.
+     */
+    int opens = n_perf_event_open_calls;
+    int instances = data[0].ninstances;
+    assert(perf_counter_open_late(h, 0) == instances);
+    assert(perf_counter_set_user_enabled(h, 0, 0) == 0);
+    assert(perf_counter_open_late(h, 0) == instances);
+    assert(!perf_counter_get_user_enabled(h, 0));
+    assert(n_perf_event_open_calls == opens);
+    assert(perf_counter_set_user_enabled(h, 0, 1) == 0);
+    assert(perf_counter_open_late(h, -1) == -E_PERFEVENT_LOGIC);
+    assert(perf_counter_open_late(h, nevents) == -E_PERFEVENT_LOGIC);
+
     /* Check that the data and pdata buffer gets reused in the next call to perf_get */
 
     perf_counter *olddata = data;
@@ -1320,6 +1334,41 @@ void test_derived_disabled_source(void)
     wrap_sysconf_override = 0;
 }
 
+void test_derived_source_opened_late(void)
+{
+    perfhandle_t *h;
+    perf_counter *data = NULL, *source;
+    perf_derived_counter *derived = NULL;
+    int size = 0, derivedsize = 0, idx;
+
+    printf(" ===== %s ====\n", __FUNCTION__);
+    setenv("SYSFS_PREFIX", "./fakefs/syspmu", 1);
+    h = perf_event_create("config/test_derived_late_open.txt");
+    assert(h != NULL);
+    assert(perf_get(h, &data, &size, &derived, &derivedsize) > 0);
+    assert(derivedsize == 1);
+    assert(derived[0].counter_disabled);
+    assert(derived[0].ninstances == 0);
+
+    source = derived[0].counter_list->counter;
+    idx = source - data;
+    assert(perf_counter_open_late(h, idx) > 0);
+    assert(perf_counter_set_user_enabled(h, idx, 1) == 0);
+    assert(perf_get(h, &data, &size, &derived, &derivedsize) > 0);
+    assert(!derived[0].counter_disabled);
+    assert(derived[0].ninstances == source->ninstances);
+
+    /* The mock reads zero deltas, so seed the accumulated counts. */
+    source->data[0].value = 10;
+    derived[0].counter_list->next->counter->data[0].value = 20;
+    assert(perf_get(h, &data, &size, &derived, &derivedsize) > 0);
+    assert(derived[0].data[0].value == 30);
+
+    perf_event_destroy(h);
+    perf_counter_destroy(data, size, derived, derivedsize);
+    unsetenv("SYSFS_PREFIX");
+}
+
 int runtest(int n)
 {
     init_mock();
@@ -1443,6 +1492,9 @@ int runtest(int n)
             break;
         case 38:
             test_derived_disabled_source();
+            break;
+        case 39:
+            test_derived_source_opened_late();
             break;
         default:
             ret = -1;
