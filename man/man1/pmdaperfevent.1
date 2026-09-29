@@ -17,6 +17,7 @@
 \f3pmdaperfevent\f1 \- hardware performance counter performance metrics domain agent (PMDA)
 .SH SYNOPSIS
 \f3$PCP_PMDAS_DIR/perfevent/pmdaperfevent\f1
+[\f3\-D\f1 \f2debug\f1]
 [\f3\-d\f1 \f2domain\f1]
 [\f3\-l\f1 \f2logfile\f1]
 [\f3\-U\f1 \f2username\f1]
@@ -60,6 +61,19 @@ if they wish.
 See
 .BR perfalloc (1)
 for details.
+.PP
+All of the counters can also be switched off and on by using
+.BR pmstore (1)
+to set
+.I perfevent.control.enabled
+to zero or one.
+A lock held by
+.BR perfalloc (1)
+always takes precedence: the counters stay disabled until it is released,
+whatever value has been stored.
+The
+.I perfevent.control.lock_held
+metric reports whether such a lock is held.
 .PP
 Note that
 .B pmdaperfevent
@@ -209,12 +223,39 @@ variable may be used to specify an alternative
 configuration file,
 as described in
 .BR pcp.conf (5).
+.SH DEBUGGING OPTIONS
+The
+.B \-D
+option enables the output of additional diagnostics on
+.I stderr
+to help triage problems, although the information is sometimes cryptic and
+primarily intended to provide guidance for developers rather than for end-users.
+.I debug
+is a comma separated list of debugging options; use
+.BR pmdbg (1)
+with the
+.B \-l
+option to obtain
+a list of the available debugging options and their meaning.
+.PP
+Debugging options specific to
+.B pmdaperfevent
+are as follows:
+.TS
+box;
+lf(B) | lf(B)
+lf(B) | lf(R) .
+Option	Description
+_
+appl0	trace changes to the state of the counters
+.TE
 .SH SEE ALSO
 .BR perfalloc (1),
 .BR perfevent.conf (5),
 .BR PCPIntro (1),
 .BR pmcd (1),
 .BR pmlogrewrite (1),
+.BR pmstore (1),
 .BR PMAPI (3),
 .BR pcp.conf (5),
 .BR pcp.env (5)

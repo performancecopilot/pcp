@@ -2472,5 +2472,6 @@ suse
 2114 derive libpcp valgrind local
 2115 derive libpcp valgrind local
 2116 pmproxy libpcp_web local python
+2117 pmda.perfevent pmstore local
 4751 libpcp threads valgrind local pcp helgrind
 9000 other local
