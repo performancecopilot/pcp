@@ -75,6 +75,11 @@ The
 .I perfevent.control.lock_held
 metric reports whether such a lock is held.
 .PP
+An individual counter can be switched off and on in the same way, using its
+.I perfevent.hwcounters.<counter>.enabled
+metric.
+This setting is preserved when all of the counters are switched off and on.
+.PP
 Note that
 .B pmdaperfevent
 is affected by the value of the
