@@ -17,6 +17,7 @@ echo "QA output created by $seq"
 
 [ $PCP_PLATFORM = linux ] || _notrun "Device Mapper is Linux-specific (dm)"
 [ -d $PCP_PMDAS_DIR/dm ] || _notrun "dm PMDA directory is not installed"
+[ -f $here/linux/vdo-stats-message-001 ] || _notrun "no $here/linux/vdo-stats-message-001 test data (incomplete pcp-testsuite install?)"
 
 pmda=$PCP_PMDAS_DIR/dm/pmda_dm,dm_init
 
