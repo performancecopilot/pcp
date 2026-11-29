@@ -79,7 +79,7 @@ Include the following action in a workflow, and connect via SSH:
 
 ## Release artifact signing
 
-The [Release workflow](.github/workflows/release.yml) signs every RPM and
+The [Release workflow](../../.github/workflows/release.yml) signs every RPM and
 DEB package with the PCP maintainers key after QA has completed and
 before the packages are uploaded to Packagecloud.  Packagecloud does not
 re-sign uploaded packages, so this is the only signature consumers see.
@@ -138,7 +138,8 @@ Check a downloaded package explicitly with:
 
 ```bash
 gpg --keyserver hkps://keyserver.ubuntu.com --recv-keys D87805D281D85A13539CB4BFA51D3ADCDEA2C114
-gpg --export D87805D281D85A13539CB4BFA51D3ADCDEA2C114 | sudo rpm --import
+gpg --armor --export D87805D281D85A13539CB4BFA51D3ADCDEA2C114 > pcp-masters.asc
+sudo rpm --import pcp-masters.asc
 rpm --checksig pcp-7.2.3-1.fc45.x86_64.rpm
 ```
 
@@ -165,9 +166,9 @@ Use `-p passphrase-file` for a protected key and `-c` to verify only.
 The `--signed` option of `Makepkgs` with `RPM_SIGN_KEYID` and/or
 `DEB_SIGN_KEYID` remains the local release-manager path.
 
-The [Signing self-test workflow](.github/workflows/sign-test.yml) runs the
-same scripts against a throwaway RPM and DEB whenever they or the signing
-container change.
+The [Signing self-test workflow](../../.github/workflows/sign-test.yml) runs
+the same scripts against a throwaway RPM and DEB whenever they, the release
+workflow or the signing container change.
 
 ## Deleting old versions to save storage space
 We have limited space using the free packagecloud account option [1], so may need to respond to requests to free up used space from old builds.  This is done through the web interace.
