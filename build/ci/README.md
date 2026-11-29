@@ -116,10 +116,13 @@ gh secret set RPM_GPG_PASSPHRASE --repo performancecopilot/pcp
 shred -u /tmp/pcp-masters.asc
 ```
 
-The workflow imports the key into a temporary `GNUPGHOME`, asserts that
-its fingerprint matches the value above, and removes it when the step
-finishes.  A missing secret, a wrong key or a failed signature check
-fails the release job before anything is uploaded.
+The workflow imports the key into a temporary `GNUPGHOME` inside the
+signing container and refuses to sign unless its fingerprint matches the
+value above and it is the only secret key present; see
+[`sign-release.sh`](sign-release.sh).  The key never leaves the ephemeral
+container, and the host-side copy is deleted when the step finishes.  A
+missing secret, a wrong or extra key, or a failed signature check fails
+the release job before anything is uploaded.
 
 ### Rehearsing a release
 

@@ -3,11 +3,13 @@ name: Signing self-test
 on:
   push:
     paths:
+      - '.github/workflows/release.yml'
       - '.github/workflows/sign-test.yml'
       - 'build/ci/signing.Dockerfile'
       - 'build/ci/sign-*.sh'
   pull_request:
     paths:
+      - '.github/workflows/release.yml'
       - '.github/workflows/sign-test.yml'
       - 'build/ci/signing.Dockerfile'
       - 'build/ci/sign-*.sh'

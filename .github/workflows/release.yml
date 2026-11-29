@@ -142,9 +142,10 @@ jobs:
 
           docker build -f build/ci/signing.Dockerfile -t pcp-signing build/ci
 
-          # Sign with the published PCP maintainers key only.  Assert the
-          # fingerprint so a misconfigured secret fails before any package
-          # is signed or uploaded.
+          # Sign with the published PCP maintainers key only.
+          # sign-release.sh refuses to sign unless that key is the one and
+          # only secret key in the ephemeral GNUPGHOME, so a misconfigured
+          # secret fails before any package is signed or uploaded.
           docker run --rm \
               --user "$(id -u):$(id -g)" \
               -e HOME=/tmp \
@@ -153,42 +154,7 @@ jobs:
               -v "$PWD:/src:ro" \
               -v "$PWD/artifacts:/artifacts" \
               -v "$keys:/keys:ro" \
-              pcp-signing sh -eu -c '
-                  mkdir -m 700 -p "$GNUPGHOME"
-                  gpg --batch --import /keys/key.asc
-
-                  fpr=$(gpg --batch --list-secret-keys --with-colons \
-                      | awk -F: '\''$1 == "fpr" { print $10 }'\'')
-                  case "$fpr" in
-                      *"$PCP_SIGNING_KEY"*) ;;
-                      *)
-                          echo "imported secret key $fpr does not match $PCP_SIGNING_KEY" >&2
-                          exit 1
-                          ;;
-                  esac
-
-                  pass=
-                  if [ -f /keys/pass ]
-                  then
-                      pass="-p /keys/pass"
-                  fi
-
-                  rpms=$(find /artifacts -type f -name "*.rpm")
-                  debs=$(find /artifacts -type f -name "*.deb")
-                  if [ -z "$rpms" ] && [ -z "$debs" ]
-                  then
-                      echo "no release packages found in /artifacts" >&2
-                      exit 1
-                  fi
-                  if [ -n "$rpms" ]
-                  then
-                      /src/build/ci/sign-rpms.sh $pass $rpms
-                  fi
-                  if [ -n "$debs" ]
-                  then
-                      /src/build/ci/sign-debs.sh $pass $debs
-                  fi
-              '
+              pcp-signing /src/build/ci/sign-release.sh
 
           rm -rf "$keys"
 
