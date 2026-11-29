@@ -2399,6 +2399,7 @@ suse
 1931 pmda.bpf local
 1936 other local pmclient
 1937 pmlogrewrite pmda.xfs local pmlogdump
+1938 pmcd libpcp pmcd.pdu local security
 1940 pmlogconf valgrind local
 1942 pmda.opentelemetry local python
 1944 pmda.nvidia local
