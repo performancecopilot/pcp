@@ -1,5 +1,47 @@
 pcp-7.2.3 (30 November 2026)
-    - Work in progress; not yet released.
+    - PMDA additions, enhancements and bug fixes:
+	pmdadb2local: new PMDA for IBM Db2 state from command-line tools
+	pmdabpftrace: update examples to match v27 of bpftrace
+	pmdalinux: add new MPTcpExt network metrics
+	pmdalinux: harden /proc/cpuinfo parsing
+	pmdalinux: improve hinv.cpu metrics on arm64
+	pmdalinux: fix nfsd client state parsing
+	pmdalinux: resolve a PMDA crash with newer kernels
+	pmdaopentelemetry: accept metrics containing hyphens and empty scopes
+    - Client tools and utilities:
+	pcp-atop: improve service shutdown and daily restart process
+	pcp-atop: fix a local-context crash
+    - Server-side utilities and log management scripts:
+	pmcd: fix stale DSO agent profile references and related crashes
+	pmcd: remove stale pmda.auto.update lock file blocking Install/Remove
+	pmproxy: reassemble request URLs split across TCP reads
+	pmproxy: fix truncated chunked responses and premature connection closes
+	pmproxy: keep error responses as valid JSON and avoid duplicate replies
+	pmproxy: wait for TLS output to drain before closing connections
+	pmproxy, libpcp_web: fix shutdown crashes, hangs and resource leaks
+	pmlogger: fix primary logger detection and control-directory matching
+    - libpcp, libpcp_pmda, libpcp_mmv, libpcp_web and language bindings:
+	libpcp: fix gethostname() buffer handling and NULL dereference
+	libpcp: fix derived metric parser leaks, fetch issues and novalue()
+	libpcp: fix archive label set double-free and undefined behaviour
+	libpcp: add PCP_LOGS_APPEND_PID to preserve superseded log files
+	libpcp: fix timezone detection on Solaris and OpenIndiana
+	libpcp_web: fix web API contexts reference-lifetime and shutdown issues
+	libpcp_web: fix discovery and timer teardown leaks
+	libpcp_pmda: fix root PMDA socket hand-off on OpenBSD
+    - Build, infrastructure, containers and packaging updates:
+	build: require bison 2.4 or later, with Homebrew bison for macOS
+	build: update vendored libbpf and util-linux lscpu sources
+	build: add __u128 workaround for vendored libbpf when needed
+	build: install parent directories so packages remove cleanly
+	build: add Fedora 45 and aarch64 support, drop Fedora 42
+	build: fix libpcp_qwt build for Ubuntu 24.04
+	nix: fix pmtop manual page aliases
+	selinux: fix pcp_import_t denials for NSS sockets and process accounting
+    - Documentation:
+	man: fix pmlogcompress PCP_COMPRESS_ZSTD_MIN_FILESIZE table entry
+	man: fix tbl formatting in pmlogcompress, pcp-ps and pmrep
+	man: fix pcpintro -s option formatting
 
 pcp-7.2.2 (7 October 2026)
     - PMDA additions, enhancements and bug fixes:
