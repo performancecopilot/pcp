@@ -104,6 +104,11 @@ src/units-parse parse "power (kW) hour"
 src/units-parse parse "current (A) / sec"
 # some error cases
 src/units-parse parse "temperature (C) voltage (V)"
+# unknown text after an extra unit (used to loop for ever)
+src/units-parse parse "power (W) foo"
+src/units-parse parse "power (W)("
+src/units-parse parse "temperature (C) sec ("
+src/units-parse parse "count / power (W) foo"
 
 # success, all done
 status=0

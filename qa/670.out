@@ -75,3 +75,7 @@ QA output created by 670
 "power (kW) hour" => conv rc 0 => (0,1,0,0,5,0,4,1)*1 => "power (kW) hour"
 "current (A) / sec" => conv rc 0 => (0,-1,0,0,3,0,3,1)*1 => "current (A) / sec"
 "temperature (C) voltage (V)" => conv rc Error: sts=-12362 (multiple extra units not allowed)
+"power (W) foo" => conv rc Error: sts=-12362 (unrecognized or duplicate base unit)
+"power (W)(" => conv rc Error: sts=-12362 (unrecognized or duplicate base unit)
+"temperature (C) sec (" => conv rc Error: sts=-12362 (unrecognized or duplicate base unit)
+"count / power (W) foo" => conv rc Error: sts=-12362 (unrecognized or duplicate base unit)
