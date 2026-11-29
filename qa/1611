@@ -63,6 +63,7 @@ _cleanup()
 	# in this test ... safest to start with a new pmlogger
 	#
 	_service pmlogger restart 2>&1 | _filter_pcp_restart
+	_restore_job_scheduler $tmp.cron $tmp.systemd $sudo
 	_wait_for_pmlogger
     fi
     date +'end cleanup %H:%M:%S.%N' >>$seq_full
@@ -138,7 +139,9 @@ _wait_for_pmproxy || _exit 1
 # need to disable timers and cron jobs ... pmlogger_daily -Q risks
 # whacking our pmproxy with a SIGHUP
 #
-_remove_job_scheduler
+# NB: the timers are re-enabled in _cleanup()
+#
+_remove_job_scheduler $tmp.cron $tmp.systemd $sudo
 
 PCP_DERIVED_CONFIG=""; export PCP_DERIVED_CONFIG
 
