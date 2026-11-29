@@ -2401,6 +2401,7 @@ suse
 1937 pmlogrewrite pmda.xfs local pmlogdump
 1940 pmlogconf valgrind local
 1942 pmda.opentelemetry local python
+1943 libpcp local
 1944 pmda.nvidia local
 1945 pmda.nvidia local valgrind
 1946 pmda.nvidia local
