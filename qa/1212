@@ -40,6 +40,12 @@ pmseries kernel.all.load[badness]
 echo "== Query parse error handling - invalid semantic"
 pmseries 'kernel.all.pswitch[count:1] / kernel.all.pswitch[count:1]'
 
+echo "== Query parse error handling - empty query"
+pmseries ''
+
+echo "== Query parse error handling - blank query"
+pmseries '   '
+
 # success, all done
 status=0
 exit

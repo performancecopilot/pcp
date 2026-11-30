@@ -2042,7 +2042,12 @@ series_lex(YYSTYPE *lvalp, PARSER *lp)
 	c = get(lp);
 	if (firstch) {
 	    if (isspace((int)c)) continue;
-	    lp->yy_lexicon = &lp->yy_input[-1];
+	    /* get() does not move yy_input at EOF, so for an empty
+	     * query yy_input[-1] would be before the start */
+	    if (lp->yy_input > lp->yy_base)
+		lp->yy_lexicon = &lp->yy_input[-1];
+	    else
+		lp->yy_lexicon = lp->yy_base;
 	    firstch = 0;
 	}
 	if (c == EOF) {
