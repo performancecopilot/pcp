@@ -15,3 +15,15 @@ kernel.all.load[badness]
 == Query parse error handling - invalid semantic
 pmseries: [Error] Both operands have the semantics of counter, only addition or subtraction is allowed.
 
+== Query parse error handling - empty query
+pmseries: [Error] cannot parse given string
+
+
+^ -- syntax error
+
+== Query parse error handling - blank query
+pmseries: [Error] cannot parse given string
+
+   
+  ^ -- syntax error
+
