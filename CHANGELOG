@@ -1,3 +1,6 @@
+pcp-7.2.4 (21 December 2026)
+    - Work-in-progress, not yet released.
+
 pcp-7.2.3 (30 November 2026)
     - PMDA additions, enhancements and bug fixes:
 	pmdadb2local: new PMDA for IBM Db2 state from command-line tools
