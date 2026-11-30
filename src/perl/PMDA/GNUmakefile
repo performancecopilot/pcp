@@ -78,8 +78,11 @@ local.o PMDA.o:	$(TOPDIR)/src/include/pcp/libpcp.h
 
 ifeq "$(PACKAGE_DISTRIBUTION)" "macos"
 BUNDLE=blib/arch/auto/PCP/PMDA/PMDA.bundle
-# $(BUNDLE) is made by the PMDA.o rule; say so, for make -j
-$(BUNDLE): PMDA.o ;
+# $(BUNDLE) is made by the PMDA.o rule; say so, for make -j, and
+# relink (or fail) if it is missing while PMDA.o is current
+$(BUNDLE): PMDA.o
+	@test -f $@ || $(PERLMAKE) -f Makefile
+	@test -f $@ || { echo "$@ not built" >&2; exit 1; }
 
 # this is the equivalent for $(LINKER_MAKERULE)
 #
