@@ -164,6 +164,17 @@ class DstatTerminal:
             return True
         return False
 
+    def get_update(self):
+        """Return whether the terminal supports in-place updates"""
+        if not sys.stdout.isatty():
+            return False
+        try:
+            import curses # pylint: disable=import-outside-toplevel
+            curses.setupterm()
+            return bool(curses.tigetstr('el') and curses.tigetstr('hpa'))
+        except:
+            return False
+
     @staticmethod
     def set_title(arguments, context):
         """ Write terminal title, if terminal (and shell?) is capable """
@@ -560,12 +571,15 @@ class DstatTool(object):
 
         ### Disable text styling, preserving cursor controls on terminals
         if not self.color:
+            controls = self.term.get_update()
+            if not controls:
+                self.update = False
             for key in list(COLOR.keys()):
                 COLOR[key] = ''
             for key in list(THEME.keys()):
                 THEME[key] = ''
             for key in list(ANSI.keys()):
-                if not sys.stdout.isatty() or key in ('reset', 'bold', 'reverse', 'underline', 'default'):
+                if not controls or key in ('reset', 'bold', 'reverse', 'underline', 'default'):
                     ANSI[key] = ''
             THEME['colors_hi'] = (ANSI['default'],)
             THEME['colors_lo'] = (ANSI['default'],)

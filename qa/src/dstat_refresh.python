@@ -89,11 +89,11 @@ def visible_rows(output):
     return [''.join(line).rstrip() for line in rows]
 
 
-def check_rows(rows):
+def check_rows(rows, count=2):
     header = rows.index('usr sys idl wai stl')
     values = [row for row in rows[header + 1:] if row.strip()]
-    if len(values) != 2 or any(len(row) != 19 or len(row.split()) != 5 for row in values):
-        raise RuntimeError('expected two aligned CPU rows, observed: ' + repr(values))
+    if len(values) != count or any(len(row) != 19 or len(row.split()) != 5 for row in values):
+        raise RuntimeError('expected %d aligned CPU rows, observed: %r' % (count, values))
 
 
 if __name__ == '__main__':
@@ -114,3 +114,13 @@ if __name__ == '__main__':
         raise RuntimeError('escape sequences in redirected output')
     check_rows(output.decode().splitlines())
     print('Redirected output without escapes: OK')
+
+    for terminal in ('dumb', 'pcp-unknown-terminal'):
+        os.environ['TERM'] = terminal
+        output = capture(command[:-1] + ['1'])
+        with open(sys.argv[2], 'ab') as log:
+            log.write(b'=== unsupported terminal ===\n' + output + b'\n')
+        if b'\x1b' in output:
+            raise RuntimeError('escape sequences on unsupported terminal: ' + terminal)
+        check_rows(output.decode().splitlines(), count=1)
+    print('Unsupported terminals without escapes: OK')
