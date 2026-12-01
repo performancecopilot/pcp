@@ -1,0 +1,30 @@
+#!/bin/sh
+# PCP QA Test No. 2010
+# Check intermediate dstat updates with colors disabled.
+#
+# Copyright (c) 2026 digitmaster.
+#
+
+seq=`basename $0`
+echo "QA output created by $seq"
+
+. ./common.product
+. ./common.filter
+. ./common.check
+
+DSTAT="$PCP_BINADM_DIR/pcp-dstat"
+test -x "$DSTAT" || _notrun "pcp-dstat is not installed"
+_need_metric kernel.percpu.cpu.irq.soft
+
+_cleanup()
+{
+    cd $here
+    $sudo rm -f $tmp $tmp.*
+}
+
+status=1
+trap "_cleanup; exit \$status" 0 1 2 3 15
+
+$PCP_PYTHON_PROG src/dstat_refresh.python "$DSTAT" "$seq_full"
+status=$?
+exit
