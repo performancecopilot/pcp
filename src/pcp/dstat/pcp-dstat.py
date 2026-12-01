@@ -558,14 +558,15 @@ class DstatTool(object):
         if self.color is None:
             self.color = self.term.get_color()
 
-        ### Empty ansi and theme databases when colors not in use
+        ### Disable text styling, preserving cursor controls on terminals
         if not self.color:
             for key in list(COLOR.keys()):
                 COLOR[key] = ''
             for key in list(THEME.keys()):
                 THEME[key] = ''
             for key in list(ANSI.keys()):
-                ANSI[key] = ''
+                if not sys.stdout.isatty() or key in ('reset', 'bold', 'reverse', 'underline', 'default'):
+                    ANSI[key] = ''
             THEME['colors_hi'] = (ANSI['default'],)
             THEME['colors_lo'] = (ANSI['default'],)
 
