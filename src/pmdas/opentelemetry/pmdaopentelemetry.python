@@ -1477,7 +1477,13 @@ class OpenTelemetryPMDA(PMDA):
                                         instlabels = {}
                                     for l, val in mv.inst_labels[i].items():
                                         if l != "instname":
-                                            instlabels[l] = val
+                                            # Sum and gauge metrics with more than one data
+                                            # point store {index: labels} in inst_labels, so
+                                            # keep formatting both sides as the "%s" did.
+                                            # Storing the nested dict as-is would turn it
+                                            # into compound labels (0.zone, 0.pod, ...)
+                                            # instead of the single scalar label.
+                                            instlabels[str(l)] = str(val)
         except Exception as e:
             self.debug("opentelemetry_label_callback: exception %s" % e)
             self.debug(traceback.format_exc())
