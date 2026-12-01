@@ -48,7 +48,7 @@ deps/libvalkey/include/valkey/adapters deps/libvalkey/include/valkey deps/libval
 $(LIBVALKEY_XFILES): | deps/libvalkey/include/valkey/adapters deps/libvalkey/include/valkey deps/libvalkey/src
 	$(LN_S) -f $(realpath $(TOPDIR))/vendor/github.com/valkey-io/$(@:deps/%=%) $@
 
-%.o: $(LIBVALKEY_XFILES)
+$(OBJECTS): $(LIBVALKEY_XFILES)
 
 install: default
 	$(INSTALL) -m 755 $(STATICLIBTARGET) $(PCP_LIB_DIR)/$(STATICLIBTARGET)
