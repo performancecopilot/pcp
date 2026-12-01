@@ -105,6 +105,8 @@ if __name__ == '__main__':
     if re.search(rb'\x1b\[[0-9;]*m', output):
         raise RuntimeError('color attributes remain in --nocolor output')
     check_rows(visible_rows(output))
+    if b'\x1b[2K\x1b[0G' not in output:
+        raise RuntimeError('intermediate updates did not overwrite the current row')
     print('Terminal updates without colors: OK')
 
     output = subprocess.check_output(command, timeout=20)
