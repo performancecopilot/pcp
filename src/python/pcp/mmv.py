@@ -161,6 +161,7 @@ class mmv_metric(Structure):
         self.typeof = typeof
         self.indom = indom
         self.item = item
+        self.dimension = dimension
 
 ##
 # PCP Memory Mapped Value Services
