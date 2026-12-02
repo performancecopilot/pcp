@@ -46,6 +46,11 @@ openmetrics.labelfiltering.metric4
     inst [0 or "0 someoptionallabel:not in instance name xyz:0"] value 456
     inst [0 or "0 someoptionallabel:not in instance name xyz:0"] labels {"agent":"openmetrics","someoptionallabel":"not in instance name","source":"labelfiltering","xyz":"0"}
 
+openmetrics.labelfiltering.quoting
+    labels {"agent":"openmetrics","command_args":"[\"/usr/local/bin/node\",\"/app/server.js\"]","source":"labelfiltering"}
+    inst [0 or "0 command_args:["/usr/local/bin/node","/app/server.js"]"] value 1
+    inst [0 or "0 command_args:["/usr/local/bin/node","/app/server.js"]"] labels {"agent":"openmetrics","command_args":"[\"/usr/local/bin/node\",\"/app/server.js\"]","source":"labelfiltering"}
+
 openmetrics.labelfiltering.singular_metric
     labels {"agent":"openmetrics","source":"labelfiltering"}
     value 9
