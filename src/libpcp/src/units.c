@@ -1206,6 +1206,7 @@ __pmParseUnitsStrPart(const char *str, const char *str_end, __pmUnits *out, doub
     unsigned i;
     const char *ptr;		/* scanning along str */
     const char *tmp;		/* temporary */
+    const char *start;		/* where this unit^exponent bit starts */
     int extra_cnt = 0;
     enum { d_none, d_space, d_time, d_count } dimension;
     struct unit_keyword_t {
@@ -1338,6 +1339,7 @@ __pmParseUnitsStrPart(const char *str, const char *str_end, __pmUnits *out, doub
                        ? (ptr += strlen(q), 1) : 0)
 
 	dimension = d_none;	/* classify dimension of base unit */
+	start = ptr;
 
 	/*
 	 * extra units come first ... but only 1 of 'em per part
@@ -1403,7 +1405,8 @@ __pmParseUnitsStrPart(const char *str, const char *str_end, __pmUnits *out, doub
 	/* parse optional dimension exponent */
 	switch (dimension) {
 	    case d_none:
-		if (extra_cnt == 0) {
+		/* OK only if an extra unit was just matched, else no progress */
+		if (extra_cnt == 0 || ptr == start) {
 		    *errMsg = strdup("unrecognized or duplicate base unit");
 		    sts = PM_ERR_CONV;
 		    goto out;
