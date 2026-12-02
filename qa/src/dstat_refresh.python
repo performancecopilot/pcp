@@ -15,17 +15,17 @@ import termios
 import time
 
 
-def capture(command):
+def capture(arguments):
     master, slave = pty.openpty()
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', 24, 80, 0, 0))
     try:
-        process = subprocess.Popen(command, stdout=slave, stderr=subprocess.PIPE)
+        process = subprocess.Popen(arguments, stdout=slave, stderr=subprocess.PIPE)
     except Exception:
         os.close(master)
         raise
     finally:
         os.close(slave)
-    output = bytearray()
+    captured = bytearray()
     deadline = time.monotonic() + 20
     try:
         while time.monotonic() < deadline:
@@ -39,7 +39,7 @@ def capture(command):
                 raise
             if not chunk:
                 break
-            output.extend(chunk)
+            captured.extend(chunk)
         else:
             raise RuntimeError('dstat sampling timed out')
         _, errors = process.communicate(timeout=2)
@@ -50,31 +50,38 @@ def capture(command):
         if process.poll() is None:
             process.kill()
             process.wait()
-    return bytes(output)
+    return bytes(captured)
 
 
-def visible_rows(output):
+def cursor_control(rows, position, argument, action):
+    """Apply one cursor control and return the updated position."""
+    row, column, saved = position
+    if action == 'G':
+        column = max(0, int(argument or '1') - 1)
+    elif action == 'K':
+        rows[row] = [] if argument == '2' else rows[row][:column]
+    elif action == 's':
+        saved = row, column
+    elif action == 'u':
+        row, column = saved
+    elif action not in ('m', 'l'):
+        raise RuntimeError('unexpected terminal control: ' + repr((argument, action)))
+    return row, column, saved
+
+
+def visible_rows(captured):
     """Interpret the cursor controls needed to overwrite an output row."""
     rows = [[]]
     row = column = 0
     saved = (0, 0)
     tokens = re.compile(r'\x1b\][^\x07]*\x07|\x1b\[([0-9;?]*)([A-Za-z])|.', re.S)
-    for token in tokens.finditer(output.decode()):
+    for token in tokens.finditer(captured.decode()):
         value = token.group()
         if value.startswith('\x1b]'):
             continue
         if value.startswith('\x1b['):
             argument, action = token.group(1, 2)
-            if action == 'G':
-                column = max(0, int(argument or '1') - 1)
-            elif action == 'K':
-                rows[row] = [] if argument == '2' else rows[row][:column]
-            elif action == 's':
-                saved = row, column
-            elif action == 'u':
-                row, column = saved
-            elif action not in ('m', 'l'):
-                raise RuntimeError('unexpected terminal control: ' + repr(value))
+            row, column, saved = cursor_control(rows, (row, column, saved), argument, action)
         elif value == '\r':
             column = 0
         elif value == '\n':
