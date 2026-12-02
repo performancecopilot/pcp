@@ -14,6 +14,12 @@ echo "QA output created by $seq"
 
 DSTAT="$PCP_BINADM_DIR/pcp-dstat"
 test -x "$DSTAT" || _notrun "pcp-dstat is not installed"
+$PCP_PYTHON_PROG -c '
+import curses
+import sys
+curses.setupterm("xterm")
+sys.exit(not (curses.tigetstr("el") and curses.tigetstr("hpa")))
+' >/dev/null 2>&1 || _notrun "Python curses or xterm cursor controls are not available"
 _need_metric kernel.percpu.cpu.irq.soft
 
 _cleanup()
