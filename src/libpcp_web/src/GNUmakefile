@@ -164,7 +164,7 @@ $(LIBTARGET): $(VERSION_SCRIPT) $(XFILES) $(INIH_XFILES) \
 		$(TOPDIR)/src/libvalkey/src/libvalkey.a
 endif
 
-%.o: $(INIH_XFILES)
+$(OBJECTS): $(INIH_XFILES)
 
 jsmn.o:		jsmn.c jsmn.h
 discover.o:	discover.h discover.c
