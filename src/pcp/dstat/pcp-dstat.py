@@ -172,7 +172,7 @@ class DstatTerminal:
             import curses # pylint: disable=import-outside-toplevel
             curses.setupterm()
             return bool(curses.tigetstr('el') and curses.tigetstr('hpa'))
-        except:
+        except Exception:
             return False
 
     @staticmethod
