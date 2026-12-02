@@ -35,8 +35,13 @@ done
 ncpu=`grep '^cpu[0-9]' "$root/proc/stat" | wc -l | sed -e 's/  *//g'`
 tarball="cpu-topology-`hostname -s`-$ncpu.tgz"
 here=`pwd`
-cd $root
-tar czf "$here/$tarball" *
-cd $here
+cd "$root" || exit 1
+if !  tar czf "$here/$tarball" *
+then
+    echo "Error: tar failed"
+    rm -f "$here/$tarball"
+    exit 1
+fi
+cd "$here" || exit 1
 echo "$tarball created."
 rm -rf "$root"
