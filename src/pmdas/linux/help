@@ -2791,3 +2791,30 @@ via multiple HBAs to the same physical LUN via an FC switch.
 @ disk.wwid.flush per-device flush operations aggregated for all scsi paths
 @ disk.wwid.flush_rawactive per-device raw count of flush response time aggregated for all scsi paths
 @ disk.wwid.inflight per-device number of I/Os currently in flight aggregated for all scsi paths
+
+@ hinv.cpu.topology.core_map map from cpu id to package id and core id
+
+For each CPU, the package id (<pkg_id>) is extracted from
+    /sys/devices/system/cpu/cpu*/topology/physical_package_id
+and the core id (<core_id>) is extraced from
+    /sys/devices/system/cpu/cpu*/topology/core_id
+then a composite unique core location of "p<pkg_id>:c<core_id>" forms the
+value for each instance of this metric.
+
+The cardinality of the mapping is N:1, so more than one CPU may be
+associated with each core.
+
+See also hinv.cpu.topology.smt_map for the inverse map.
+
+@ hinv.cpu.topology.smt_map map from package id and core id to cpu id(s)
+
+There is one instance of this metric for each unique core location of
+"p<pkg_id>:c<core_id>" and the assocated value is a space separated list
+of the (Symmetric Multi-Threaded, or SMT) CPUs that are running on that
+core.
+
+The cardinality of the mapping is 1:N, so each core may be associated
+with more than one CPU.
+
+See also hinv.cpu.topology.core_map for the inverse map and a description
+of how the unique core location is determined.

@@ -20,6 +20,7 @@
  * pmDebugOption:
  *   appl0	fake stats diagnostics
  *   appl1	disk-related metrics
+ *   appl7	cpu topology discovery
  *   appl8	filesys metrics
  *   appl9      hinv.cpu metrics
  *   libpmda	historic "everything else" diagnostics
@@ -79,6 +80,7 @@
 #include "sysfs_hugepages.h"
 #include "sysfs_kernel.h"
 #include "sysfs_tapestats.h"
+#include "cpu_topology.h"
 
 static proc_stat_t		proc_stat;
 static proc_meminfo_t		proc_meminfo;
@@ -384,6 +386,7 @@ static pmdaIndom indomtab[] = {
     { NUMA_HUGEPAGES_INDOM, 0, NULL },
     { NFS4_SVR_CLIENT_INDOM, 0, NULL },
     { NFS4_SVR_CLIENT_OPENS_INDOM, 0, NULL },
+    { SMT_INDOM, 0, NULL },
 };
 
 
@@ -7692,6 +7695,16 @@ static pmdaMetric metrictab[] = {
     /* nfs4.server.clients.open.client_hostname */
     { NULL, { PMDA_PMID(CLUSTER_NFS4_SVR_OPENS, NFS4_CLIENT_OPENS_CLIENT_HOSTNAME), PM_TYPE_STRING,
 	NFS4_SVR_CLIENT_OPENS_INDOM, PM_SEM_INSTANT, PMDA_PMUNITS(0,0,0,0,0,0) }, },
+
+    /* hinv.cpu.topology.core_map */
+    { NULL, 
+      { PMDA_PMID(CLUSTER_CPU_TOPOLOGY,0), PM_TYPE_STRING, CPU_INDOM, PM_SEM_DISCRETE,
+	  PMDA_PMUNITS(0,0,0,0,0,0) }, },
+    /* hinv.cpu.topology.smt_map */
+    { NULL, 
+      { PMDA_PMID(CLUSTER_CPU_TOPOLOGY,1), PM_TYPE_STRING, SMT_INDOM, PM_SEM_DISCRETE,
+	  PMDA_PMUNITS(0,0,0,0,0,0) }, },
+
 };
 
 typedef struct {
@@ -8073,6 +8086,9 @@ linux_refresh(pmdaExt *pmda, int *need_refresh, int context)
     if (need_refresh[CLUSTER_NFS4_SVR_OPENS])
         refresh_nfs4_svr_client_opens(INDOM(NFS4_SVR_CLIENT_OPENS_INDOM));
 
+    if (need_refresh[CLUSTER_CPU_TOPOLOGY])
+	refresh_cpu_topology();
+
 done:
     container_close(cp, ns_fds);
     return sts;
@@ -8180,6 +8196,10 @@ linux_instance(pmInDom indom, int inst, char *name, pmInResult **result, pmdaExt
     case NFS4_SVR_CLIENT_OPENS_INDOM:
         need_refresh[CLUSTER_NFS4_SVR_OPENS]++;
         break;
+    case SMT_INDOM:
+	need_refresh[CLUSTER_STAT]++;
+	need_refresh[CLUSTER_CPU_TOPOLOGY]++;
+	break;
 
     /* no default label : pmdaInstance will pick up errors */
     }
@@ -10523,6 +10543,10 @@ linux_fetchCallBack(pmdaMetric *mdesc, unsigned int inst, pmAtomValue *atom)
             return PM_ERR_INST;
         return nfs4_svr_client_opens_fetch(item, nfs4_svr_open, atom);
 
+    case CLUSTER_CPU_TOPOLOGY:
+	/* hinv.cpu.topology */
+	return cpu_topology_fetch(item, inst, atom);
+
     default: /* unknown cluster */
 	return PM_ERR_PMID;
     }
@@ -10681,6 +10705,11 @@ linux_fetch(int numpmid, pmID pmidlist[], pmdaResult **resp, pmdaExt *pmda)
 		need_refresh[REFRESH_SYSFS_KERNEL_HVBALLOON]++;
 		break;
 	    }
+	    break;
+
+	case CLUSTER_CPU_TOPOLOGY:
+	    need_refresh[CLUSTER_STAT]++;
+	    need_refresh[CLUSTER_CPU_TOPOLOGY]++;
 	    break;
 
 	default:

@@ -1,0 +1,42 @@
+#!/bin/sh
+#
+# create a cpu-topology fake /proc and /sys tarball for the local
+# system ... used to test the hinv.cpu.topology.* metrics
+#
+
+root=`pwd`/fakeroot
+rm -rf "$root"
+mkdir "$root" || exit 1
+
+want='/proc/stat /proc/cpuinfo
+	/sys/devices/system/cpu/cpu*/topology/physical_package_id
+	/sys/devices/system/cpu/cpu*/topology/core_id'
+
+for file in $want
+do
+    if [ ! -f "$file" ]
+    then
+	echo "Error: $file: not a file as expected"
+	exit 1
+    fi
+    dir=`dirname "$file"`
+    if ! mkdir -p "$root/$dir"
+    then
+	echo "Error: mkdir fakeroot/$file failed"
+	exit 1
+    fi
+    if ! cp "$file" "$root$file"
+    then
+	echo "Error: cp $file failed"
+	exit 1
+    fi
+done
+
+ncpu=`grep '^cpu[0-9]' "$root/proc/stat" | wc -l | sed -e 's/  *//g'`
+tarball="cpu-topology-`hostname -s`-$ncpu.tgz"
+here=`pwd`
+cd $root
+tar czf "$here/$tarball" *
+cd $here
+echo "$tarball created."
+rm -rf "$root"
