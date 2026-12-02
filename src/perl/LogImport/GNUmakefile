@@ -76,8 +76,13 @@ LogImport.o:	$(TOPDIR)/src/include/pcp/libpcp.h
 
 ifeq "$(PACKAGE_DISTRIBUTION)" "macos"
 BUNDLE=blib/arch/auto/PCP/LogImport/LogImport.bundle
-# this is the equivalent for $(LINKER_MAKERULE) which does not work here
-# because we're missing a $(BUNDLE): target
+# $(BUNDLE) is made by the LogImport.o rule; say so, for make -j, and
+# relink (or fail) if it is missing while LogImport.o is current
+$(BUNDLE): LogImport.o
+	@test -f $@ || $(PERLMAKE) -f Makefile
+	@test -f $@ || { echo "$@ not built" >&2; exit 1; }
+
+# this is the equivalent for $(LINKER_MAKERULE)
 #
 linker_fixup_done: $(BUNDLE)
 	for lib in `otool -L $(BUNDLE) | ${AWK} '/libpcp/ {print $$1}'`; do \
