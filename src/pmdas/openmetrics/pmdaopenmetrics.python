@@ -492,7 +492,10 @@ class SampleLineParser(object):
             self.lvalue += char
 
     def parse_label_value_escapechar(self, char):
-        if char == 'n':
+        if char == '\\':
+            self.state = self.parse_label_value
+            self.lvalue += '\\'
+        elif char == 'n':
             self.state = self.parse_label_value
             self.lvalue += '\n'
         elif char == '"':
