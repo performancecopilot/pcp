@@ -80,6 +80,7 @@ hinv.cpu {
     online		60:55:0
     thermal_throttle
     frequency_scaling
+    topology
 }
 
 hinv.node {
@@ -107,6 +108,11 @@ hinv.cpu.frequency_scaling {
     max			60:55:8
     min			60:55:9
     current		60:55:10
+}
+
+hinv.cpu.topology {
+    core_map		60:98:0
+    smt_map		60:98:1
 }
 
 hinv.disk {

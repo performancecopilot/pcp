@@ -119,6 +119,7 @@ enum {
 	CLUSTER_NUMA_HUGEPAGES,	/* 95 /sys/devices/system/node/nodeN/hugepages metrics */
 	CLUSTER_NFS4_SVR_CLIENTS,	/* 96 /proc/fs/nfsd/clients/<client>/info metrics */
 	CLUSTER_NFS4_SVR_OPENS,	/* 97 /proc/fs/nfsd/clients/<client>/states metrics */
+	CLUSTER_CPU_TOPOLOGY,	/* 98 hinv.cpu.toplogy.* metrics */
 
 	NUM_CLUSTERS		/* one more than highest numbered cluster */
 };
@@ -148,6 +149,7 @@ enum {
 	REFRESH_SYSFS_MODULE_ZSWAP,
 	REFRESH_SYSFS_KERNEL_VMMEMCTL,
 	REFRESH_SYSFS_KERNEL_HVBALLOON,
+	REFRESH_SYSFS_CPU_TOPOLOGY,
 
 	NUM_REFRESHES		/* one more than highest refresh index */
 };
@@ -203,6 +205,7 @@ enum {
 	NUMA_HUGEPAGES_INDOM,	/* 44 - NUMA hugepages (fixed sizes) */
 	NFS4_SVR_CLIENT_INDOM,	/* 45 - NFSv4 Server connected clients */
 	NFS4_SVR_CLIENT_OPENS_INDOM,	/* 46 - NFSv4 Server open files */
+	SMT_INDOM,		/* 47 - hinv.cpu.topology.smt_map */
 
 	NUM_INDOMS		/* one more than highest numbered cluster */
 };

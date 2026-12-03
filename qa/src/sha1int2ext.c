@@ -3,7 +3,7 @@
  *
  * Convert internal sha1 (20 byte form, sds-repr-encoded) into external form.
  * Example usage:
- *     $ ./sha1int "\t\xbew3\xf1\xb5\xedBW-&\x92\x8a^V\xcc\xf9\x1e\xa8\xb8"
+ *     $ ./sha1int2ext "\t\xbew3\xf1\xb5\xedBW-&\x92\x8a^V\xcc\xf9\x1e\xa8\xb8"
  *     09be7733f1b5ed42572d26928a5e56ccf91ea8b8
  */
 #include <pcp/pmapi.h>

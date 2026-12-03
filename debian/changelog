@@ -1,8 +1,14 @@
+pcp (7.2.4-1) unstable; urgency=high
+
+  * New release (full details in CHANGELOG).
+
+ -- Nathan Scott <nathans@debian.org>  Mon, 21 Dec 2026 11:44:42 +1100
+
 pcp (7.2.3-1) unstable; urgency=high
 
   * New release (full details in CHANGELOG).
 
- -- Nathan Scott <nathans@debian.org>  Mon, 30 Nov 2026 15:29:32 +1100
+ -- Nathan Scott <nathans@debian.org>  Mon, 30 Nov 2026 09:38:01 +1100
 
 pcp (7.2.2-1) unstable; urgency=high
 

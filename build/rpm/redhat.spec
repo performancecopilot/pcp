@@ -3606,3 +3606,4 @@ fi
 %changelog
 * Mon Nov 30 2026 Lauren Chilton <lchilton@redhat.com> - 7.2.3-1
 - Update to the latest upstream release
+- Fix pmdalinux NFS metric parsing on newer kernels (BZ #2580905)

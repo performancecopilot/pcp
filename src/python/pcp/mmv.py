@@ -159,6 +159,7 @@ class mmv_metric(Structure):
         self.shorttext = shorttext
         self.semantics = semantics
         self.typeof = typeof
+        self.dimension = dimension
         self.indom = indom
         self.item = item
 

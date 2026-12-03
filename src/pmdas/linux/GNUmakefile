@@ -44,7 +44,7 @@ CFILES		= pmda.c linux_table.c mem_bandwidth.c namespaces.c \
 		  proc_net_snmp6.c proc_buddyinfo.c proc_zoneinfo.c \
 		  proc_net_sockstat6.c proc_fs_nfsd.c proc_pressure.c \
 		  sysfs_fchost.c sysfs_hugepages.c sysfs_tapestats.c \
-		  arm_cpuinfo.c
+		  arm_cpuinfo.c cpu_topology.c
 
 HFILES		= linux.h linux_table.h convert.h namespaces.h \
 		  proc_stat.h proc_meminfo.h proc_loadavg.h \
@@ -60,7 +60,7 @@ HFILES		= linux.h linux_table.h convert.h namespaces.h \
 		  proc_net_snmp6.h proc_buddyinfo.h proc_zoneinfo.h \
 		  proc_net_sockstat6.h proc_fs_nfsd.h proc_pressure.h \
 		  sysfs_fchost.h sysfs_hugepages.c sysfs_tapestats.h \
-		  arm_cpuinfo.h
+		  arm_cpuinfo.h cpu_topology.h
 
 VERSION_SCRIPT	= exports
 HELPTARGETS	= help.dir help.pag
@@ -164,6 +164,7 @@ pmda.o proc_zoneinfo.o:	proc_zoneinfo.h
 pmda.o ksm.o:	ksm.h
 pmda.o proc_fs_nfsd.o:	proc_fs_nfsd.h
 pmda.o:	$(VERSION_SCRIPT)
+cpu_topology.o:		cpu_topology.h
 
 # these ones are generated from source over in the vendor tree
 proc_cpuinfo.o arm_cpuinfo.o: arm_cpuinfo.h

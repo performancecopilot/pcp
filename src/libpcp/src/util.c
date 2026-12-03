@@ -423,13 +423,13 @@ logreopen(const char *progname, const char *logname, FILE *oldstream,
 	/*
 	 * Note on lognamelink[] sizing.
 	 * +11 = '.' <pid> '\0' (allowing upto 9 digits for the <pid>)
-	 * so even if logname is MAXPATHLEN, the pmprintf won't truncate the
+	 * so even if logname is MAXPATHLEN, the pmsprintf won't truncate the
 	 * name with the .<pid> suffix, but the link() will fail (as expected
 	 * in this case)
 	 */
 	char	lognamelink[MAXPATHLEN+11];
 	int	sts;
-	pmprintf(lognamelink, sizeof(lognamelink), "%s.%d", logname, getpid());
+	pmsprintf(lognamelink, sizeof(lognamelink), "%s.%d", logname, getpid());
 	(void)unlink(lognamelink);
 	if ((sts = link(logname, lognamelink)) < 0) {
 	    pmprintf("%s: make link for \"%s\": %s\n",

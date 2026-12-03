@@ -2309,6 +2309,8 @@ suse
 1747 pmlogger labels local
 1748 atop local
 1749 pmda.linux local
+1750 pmda.linux local valgrind
+1751 pmda.linux local
 1753 fetch valgrind local
 1763 pmlogctl local pmlogger_check
 1768 pmfind local
@@ -2402,6 +2404,7 @@ suse
 1937 pmlogrewrite pmda.xfs local pmlogdump
 1940 pmlogconf valgrind local
 1942 pmda.opentelemetry local python
+1943 libpcp local
 1944 pmda.nvidia local
 1945 pmda.nvidia local valgrind
 1946 pmda.nvidia local
