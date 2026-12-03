@@ -1,4 +1,4 @@
-QA output created by 1749
+QA output created by 1751
 == Checking metric values - cpu-topology-bozo-32.tgz
 refresh_cpu_topology: pmdaCacheOp(60.47, LOAD) failed (warning): No such file or directory
 refresh_cpu_topology: max_ncpu = 32

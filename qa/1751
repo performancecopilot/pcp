@@ -1,5 +1,5 @@
 #!/bin/sh
-# PCP QA Test No. 1749
+# PCP QA Test No. 1751
 # checkout hinv.cpu.topology metrics
 #
 # non-valgrind variant, see qa/1750 for the valgrind variant
