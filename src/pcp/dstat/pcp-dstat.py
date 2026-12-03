@@ -22,6 +22,10 @@
 # Common imports
 from collections import OrderedDict
 try:
+    import curses
+except ImportError:
+    curses = None
+try:
     import configparser as ConfigParser
 except ImportError:
     import ConfigParser
@@ -117,8 +121,9 @@ class DstatTerminal:
         try:
             termios.TIOCGWINSZ
         except:
+            if curses is None:
+                return
             try:
-                import curses # pylint: disable=import-outside-toplevel
                 curses.setupterm()
                 curses.tigetnum('lines')
                 curses.tigetnum('cols')
@@ -132,8 +137,10 @@ class DstatTerminal:
     def get_size(self):
         """Return the dynamic terminal geometry"""
         if not self.termsize[0]:
+            if curses is None:
+                self.termsize = 25, 80
+                return self.termsize
             try:
-                import curses # pylint: disable=import-outside-toplevel
                 if self.termsize[1] == 1:
                     s = struct.pack('HHHH', 0, 0, 0, 0)
                     x = fcntl.ioctl(sys.stdout.fileno(), termios.TIOCGWINSZ, s)
@@ -150,14 +157,13 @@ class DstatTerminal:
     def get_color(self):
         """Return whether the system can use colors or not"""
         if sys.stdout.isatty():
+            if curses is None:
+                sys.stderr.write('Color support is disabled as python-curses is not installed.')
+                return False
             try:
-                import curses # pylint: disable=import-outside-toplevel
                 curses.setupterm()
                 if curses.tigetnum('colors') < 0:
                     return False
-            except ImportError:
-                sys.stderr.write('Color support is disabled as python-curses is not installed.')
-                return False
             except:
                 sys.stderr.write('Color support is disabled as curses does not find terminal "%s".' % os.getenv('TERM'))
                 return False
@@ -166,10 +172,9 @@ class DstatTerminal:
 
     def get_update(self):
         """Return whether the terminal supports in-place updates"""
-        if not sys.stdout.isatty():
+        if curses is None or not sys.stdout.isatty():
             return False
         try:
-            import curses # pylint: disable=import-outside-toplevel
             curses.setupterm()
             return bool(curses.tigetstr('el') and curses.tigetstr('hpa'))
         except Exception:
