@@ -78,7 +78,25 @@ class TestSequenceFunctions(unittest.TestCase):
                               dimension = pmapi.pmUnits(0,0,0,0,0,0),
                               indom = 1,
                               shorttext = "test string metrics",
-                              helptext = "Yep, string metric with instances")]
+                              helptext = "Yep, string metric with instances"),
+                   mmv.mmv_metric(name = "bytes",
+                              item = 7,
+                              typeof = cmmv.MMV_TYPE_U64,
+                              semantics = cmmv.MMV_SEM_INSTANT,
+                              dimension = pmapi.pmUnits(1,0,0,0,0,0),
+                              shorttext = "Example byte metric",
+                              helptext = "Yep, a test bytes metric")]
+
+        # verify the units were retained in the underlying structures,
+        # in particular for a non-elapsed metric because pmdammv will
+        # synthesise microsec units for MMV_TYPE_ELAPSED metrics and so
+        # cannot detect an incorrectly zeroed dimension
+        #
+        dimensions = dict((m.name, int(m.dimension)) for m in metrics)
+        self.assertEqual(dimensions[b'interval'],
+                         int(pmapi.pmUnits(0,1,0,0,PM_TIME_USEC,0)))
+        self.assertEqual(dimensions[b'bytes'],
+                         int(pmapi.pmUnits(1,0,0,0,0,0)))
 
         values = mmv.MemoryMappedValues("pytest")
         self.assertTrue(values != None)

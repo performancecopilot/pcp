@@ -10,6 +10,13 @@ MMV_STATS_DIR
 MMV_STATS_DIR/pytest
 Checking pmdammv queries
 
+mmv.pytest.bytes PMID: 70.42.7 [Example byte metric]
+    Data Type: 64-bit unsigned int  InDom: PM_INDOM_NULL 0xffffffff
+    Semantics: instant  Units: byte
+Help:
+Yep, a test bytes metric
+    value NUMBER
+
 mmv.pytest.strings PMID: 70.42.6 [test string metrics]
     Data Type: string  InDom: 70.86017 0x11815001
     Semantics: instant  Units: none
@@ -49,7 +56,7 @@ Yep, a test instantaneous metric
 
 mmv.pytest.counter PMID: 70.42.1 [Example counter metric]
     Data Type: 32-bit unsigned int  InDom: PM_INDOM_NULL 0xffffffff
-    Semantics: counter  Units: none
+    Semantics: counter  Units: count
 Help:
 Yep, a test counter metric
     value NUMBER

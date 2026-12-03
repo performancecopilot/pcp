@@ -8,9 +8,10 @@ root=`pwd`/fakeroot
 rm -rf "$root"
 mkdir "$root" || exit 1
 
-want='/proc/stat /proc/cpuinfo
-	/sys/devices/system/cpu/cpu*/topology/physical_package_id
-	/sys/devices/system/cpu/cpu*/topology/core_id'
+want="/proc/stat /proc/cpuinfo \
+      /sys/devices/system/cpu/cpu*/topology/physical_package_id \
+      /sys/devices/system/cpu/cpu*/topology/core_id \
+      `find /sys/devices/system/cpu -maxdepth 1 -type f`"
 
 for file in $want
 do
@@ -25,7 +26,7 @@ do
 	echo "Error: mkdir fakeroot/$file failed"
 	exit 1
     fi
-    if ! cp "$file" "$root$file"
+    if ! sudo cp "$file" "$root$file"
     then
 	echo "Error: cp $file failed"
 	exit 1
@@ -35,8 +36,14 @@ done
 ncpu=`grep '^cpu[0-9]' "$root/proc/stat" | wc -l | sed -e 's/  *//g'`
 tarball="cpu-topology-`hostname -s`-$ncpu.tgz"
 here=`pwd`
-cd $root
-tar czf "$here/$tarball" *
-cd $here
+cd "$root" || exit 1
+if ! sudo tar czf "$here/$tarball" *
+then
+    echo "Error: tar failed"
+    rm -f "$here/$tarball"
+    exit 1
+fi
+cd "$here" || exit 1
+sudo chown `id -nu`:`id -ng` "$tarball"
 echo "$tarball created."
 rm -rf "$root"
