@@ -1,0 +1,15 @@
+QA output created by 1943
+chkopenlog:
+Starting with oldstream (stdout) fd=1, nextfd=3
+This message on oldstream before pmOpenLog() called
+pmOpenLog -> sts=1, log tmp.log newstream (stdout) fd=1, nextfd=3
+log file:
+Log for chkopenlog on MYHOST started ...
+
+[a helpful little message]
+
+Log finished ...
+files:
+tmp.log
+tmp.log.PID
+tmp.log.PID is a link to tmp.log

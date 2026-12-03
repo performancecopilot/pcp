@@ -1,0 +1,53 @@
+#!/bin/sh
+# PCP QA Test No. 1943
+# pmOpenLog() with $PCP_LOGS_APPEND_PID makes a <logname>.<pid> link
+#
+# Copyright (c) 2026 Dave Seddon.  All Rights Reserved.
+#
+
+seq=`basename $0`
+echo "QA output created by $seq"
+
+# get standard environment, filters and checks
+. ./common.product
+. ./common.filter
+. ./common.check
+
+_cleanup()
+{
+    cd $here
+    $sudo rm -rf $tmp $tmp.*
+}
+
+status=0	# success is the default!
+trap "_cleanup; exit \$status" 0 1 2 3 15
+
+_filter()
+{
+    sed \
+	-e "s/`hostname`/MYHOST/g" \
+	-e 's/ started .*/ started .../' \
+	-e 's/ finished .*/ finished .../' \
+	-e 's/^tmp\.log\.[0-9][0-9]*$/tmp.log.PID/' \
+    # end
+}
+
+# real QA test starts here
+mkdir $tmp
+cd $tmp
+
+PCP_LOGS_APPEND_PID=1 $here/src/chkopenlog 1 tmp.log >$tmp.out 2>&1
+echo "chkopenlog:" ; _filter <$tmp.out
+echo "log file:" ; _filter <tmp.log
+echo "files:" ; ls | _filter
+
+for link in tmp.log.*
+do
+    if [ "$link" -ef tmp.log ]
+    then
+	echo "tmp.log.PID is a link to tmp.log"
+    fi
+done
+
+# success, all done
+exit
