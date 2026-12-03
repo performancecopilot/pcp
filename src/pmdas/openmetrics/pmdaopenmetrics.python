@@ -266,6 +266,7 @@ class Metric(object):
             self.source.pmda.debug('store_inst mname="%s" singular=True value="%s" labels=%s' % (self.mname, value, labels))
         else:
             instname = None
+            legacy = None
             if self.pcpline: # pmproxy
                 # NB: no quoting/transforms - preserve incoming value verbatim
                 if 'instname' in labels.keys():
@@ -281,7 +282,13 @@ class Metric(object):
                         instname += ' '
                     instname += key + ":" + val + ""
                     self.labels[key] = val
-            inst = self.indom_table.intern_lookup_value(instname)
+                # Before escaped backslashes were decoded, a "\\" escape
+                # was stored verbatim, doubling backslashes in instance
+                # names.  Re-create that legacy spelling so an existing
+                # persistent instance keeps its identifier across upgrade.
+                if '\\' in instname:
+                    legacy = instname.replace('\\', '\\\\')
+            inst = self.indom_table.intern_lookup_value(instname, legacy)
 
         self.values[inst] = value
         self.inst_labels[inst] = labels
@@ -397,11 +404,24 @@ class PersistentNameTable(object):
                 self.pmda.err("cannot save %s: %s" % (self.store_file_name, e))
 
 
-    def intern_lookup_value(self, name):
-        '''Add/lookup given name, return its persistent identifier.'''
+    def intern_lookup_value(self, name, legacy_name=None):
+        '''Add/lookup given name, return its persistent identifier.
+
+        If name is new but legacy_name is already known, the existing
+        entry is renamed in place so that it keeps its identifier.  This
+        allows an instance name to be corrected without clients (and
+        archives) that hold the old identifier losing the instance.
+        '''
         if name in self.names_to_instances: # fast path
             # mapping the translated name to inst
             return self.names_to_instances[name]
+        elif legacy_name is not None and legacy_name in self.names_to_instances:
+            # renamed instance, preserve its existing identifier
+            num = self.names_to_instances.pop(legacy_name)
+            self.instances[num] = name
+            self.names_to_instances[name] = num
+            self.need_save = True
+            return num
         else: # new name
             num = len(self.instances)
             if num > self.maxnum:
