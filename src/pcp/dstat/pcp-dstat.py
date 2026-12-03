@@ -735,7 +735,9 @@ class DstatTool(object):
             try:
                 self.interval = pmapi.timespec.fromInterval(operands[0])
                 self.delay = float(self.interval)
-            except:
+                if self.delay <= 0:
+                    raise ValueError
+            except (pmapi.pmErr, ValueError):
                 sys.stderr.write("Invalid sample delay '%s'\n" % operands[0])
                 sys.exit(1)
         if len(operands) > 1:

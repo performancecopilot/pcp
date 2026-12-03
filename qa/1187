@@ -125,6 +125,11 @@ echo "CSV instances contents" | tee -a $seq_full
 cat $tmp.csv2 | tee -a $seq_full | filter_info
 echo "CSV instances complete" | tee -a $seq_full
 
+echo
+echo "Zero sample delay"
+pcp -z --archive "$here/archives/pcp-dstat" dstat --cpu 0 1
+echo "exit status: $?"
+
 # success, -D all done
 status=0
 exit
