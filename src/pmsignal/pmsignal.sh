@@ -104,6 +104,15 @@ $5 ~ /[/]?sudo$/ && ($6 ~ /^pm[a-z]*$/ || $6 ~ /[/]pm[a-z]*$/)	{
 		    sub(/=[^ 	]*/,"=...",rest)
 		    $0 = prefix rest
 		}
+		else if (match(rest, /^-[a-zA-Z0-9][a-zA-Z0-9]*[^a-zA-Z0-9 	]/)) {
+		    # obfuscate anything after -<alphnum>...<not alphanum>
+		    # e.g. -HX-API-Key:secret for curl(1) => -HX...
+		    match(rest, /^-[a-zA-Z0-9][a-zA-Z0-9]*[^a-zA-Z0-9 	]/)
+		    part_a = substr(rest, 1, RLENGTH)
+		    part_b = substr(rest, RLENGTH + 1)
+		    sub(/[^ 	]*/,"...",part_b)
+		    $0 = prefix part_a part_b
+		}
 	    }
 	}
 	print
@@ -130,7 +139,7 @@ NR == 2					{ print }' \
 
 # optional auditing if $auditfile already exists and is writeable
 #
-auditfile=/tmp/pmsignal.audit
+auditfile=$PCP_TMP_DIR/pmsignal.log
 if [ -f $auditfile ] && [ ! -L $auditfile ] && [ -w $auditfile ]
 then
     echo "[$$] `date +%Y-%m-%d\ %H:%M:%S.%N` args: $*" >>$auditfile

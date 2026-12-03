@@ -93,18 +93,27 @@ In some cases, especially when triaging non-deterministic QA failures,
 it is useful to be able to produce a timestamped audit log of
 ``who sent which signal to whom''.
 If the file
-.I /tmp/pmsignal.audit
-exists and is writable (really needs to be world-writable because PCP
-processes run with different user IDs), then an audit lines are written
+.B $PCP_TMP_DIR/pmsignal.log
+exists and is writable (typically it needs to be writable
+for the PCP user),
+then audit lines are written
 to this file showing the current time and summary
 .BR ps (1)
 information for
 the caller process, all ancestor
-processes and the target process(es).
+processes of the caller and the target process(es).
 .PP
-Because the file is world-writable and there is no log rotation or
-log culling, this is not suitable for production deployments and
+Because there is no log rotation or
+log culling for
+.B $PCP_TMP_DIR/pmsignal.log
+this mechanism is not suitable for production deployments and
 intended for use in QA environments and short-term triage exercises.
+.PP
+Some attempt is made to sanitize command line arguments before
+logging, but this cannot be guaranteed, so
+.B $PCP_TMP_DIR/pmsignal.log
+could (but is unlikely to) contain sensitive information, which
+is another reason this is not intended for production environments.
 .SH PCP ENVIRONMENT
 Environment variables with the prefix \fBPCP_\fP are used to parameterize
 the file and directory names used by PCP.
