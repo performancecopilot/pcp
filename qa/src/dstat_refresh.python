@@ -1,5 +1,4 @@
 #!/usr/bin/env pmpython
-# Copyright (c) 2026 digitmaster.
 """Check dstat's visible rows without depending on live metric values."""
 
 import errno

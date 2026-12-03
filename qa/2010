@@ -2,7 +2,6 @@
 # PCP QA Test No. 2010
 # Check intermediate dstat updates with colors disabled.
 #
-# Copyright (c) 2026 digitmaster.
 #
 
 seq=`basename $0`
