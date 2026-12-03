@@ -29,6 +29,7 @@ do
     if ! sudo cp "$file" "$root$file"
     then
 	echo "Error: cp $file failed"
+	exit 1
     fi
 done
 

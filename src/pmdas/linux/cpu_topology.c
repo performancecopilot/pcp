@@ -68,6 +68,8 @@ online_cpu_changes()
 		}
 	    }
 	    else {
+		if (online != NULL)
+		    free(online);
 		if (pmDebugOptions.appl7) {
 		    if (feof(f))
 			fprintf(stderr, "online_cpu_changes: %s: end-of-file\n",
@@ -154,31 +156,34 @@ refresh_cpu_topology(void)
 	    if ((f = fopen(path, "r")) != NULL) {
 		char	*line = NULL;
 		size_t	linelen;
-		if (getline(&line, &linelen, f) > 0) {
+		if ((len = getline(&line, &linelen, f)) > 0) {
 		    /* line[] should end with \n and be something like
 		     * one of the following:
 		     * 0\n
 		     * 0-31\n
 		     * 0-3,8-11,16-31\n
 		     */
-		    for (p = line; p < &line[linelen] && *p != '\n'; p++)
+		    for (p = line; p < &line[len] && *p &&  *p != '\n'; p++)
 			;
-		    if (*p == '\n') {
+		    if (*p == '\n')
 			p--;
-			while (p > line && isdigit((int)*p))
-			    p--;
-			if (p > line)
-			    p++;
-			max_ncpu = atoi(p) + 1;
-		    }
-		    else {
+		    while (p > line && isdigit((int)*p))
+			p--;
+		    if (p > line)
+			p++;
+		    
+		    n = strtol(p, NULL, 10);
+		    if (n < 1 || n > INT_MAX -1) {
 			if (pmDebugOptions.appl7)
-			    fprintf(stderr, "refresh_cpu_topology: %s: missing newline\n",
-				path);
+			    fprintf(stderr, "refresh_cpu_topology: impossible nmax_ncpu %ld\n", n);
 		    }
+		    else
+			max_ncpu = (int)n + 1;
 		    free(line);
 		}
 		else {
+		    if (line != NULL)
+			free(line);
 		    if (pmDebugOptions.appl7) {
 			if (feof(f))
 			    fprintf(stderr, "refresh_cpu_topology: %s: end-of-file\n",
@@ -209,6 +214,11 @@ refresh_cpu_topology(void)
 	    fprintf(stderr, "refresh_cpu_topology: max_ncpu = %d\n", max_ncpu);
 	if (max_ncpu < 1)
 	    return;
+	if ((size_t)max_ncpu > SIZE_MAX / sizeof(*smt_map)) {
+	    if (pmDebugOptions.appl7)
+		fprintf(stderr, "refresh_cpu_topology: max_ncpu %d: too big\n", max_ncpu);
+	    return;
+	}
 
 	pmdaCacheOp(INDOM(SMT_INDOM), PMDA_CACHE_INACTIVE);
 
