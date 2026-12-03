@@ -175,6 +175,8 @@ _doit()
     echo "lscpu ..."
     cat $tmp.lscpu
 
+    _triage_wait_point $seq.wait.$i "about to try FAKEUNAME_MACHINE="$arch" LD_PRELOAD=$here/src/fakeuname.so LINUX_NNODES=1 LINUX_NCPUS="$ncpu" LINUX_STATSPATH=$tmp pminfo -L -f hinv.cpu kernel.uname.machine"
+
     if $do_valgrind
     then
 	FAKEUNAME_MACHINE="$arch" LD_PRELOAD=$here/src/fakeuname.so \
@@ -232,6 +234,7 @@ mkdir -p $tmp/sys/devices/system/cpu || _exit 1
 
 files=`echo linux/cpuinfo*`
 
+i=1
 for cpuinfo in $files
 do
     base=`basename $cpuinfo`
@@ -243,6 +246,7 @@ do
     echo "ncpu=$ncpu arch=$arch" >>$seq_full
     _setup "$ncpu"
     _doit
+    i=`expr $i + 1`
 done
 
 # success, all done
