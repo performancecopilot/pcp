@@ -1,0 +1,99 @@
+#!/bin/sh
+# PCP QA Test No. 1749
+# checkout hinv.cpu.topology metrics
+#
+# non-valgrind variant, see qa/1750 for the valgrind variant
+#
+# Copyright (c) 2026 Ken McDonell.  All Rights Reserved.
+#
+
+if [ $# -eq 0 ]
+then
+    seq=`basename $0`
+    echo "QA output created by $seq"
+else
+    # use $seq from caller, unless not set
+    [ -n "$seq" ] || seq=`basename $0`
+    echo "QA output created by `basename $0` $*"
+fi
+
+# get standard environment, filters and checks
+. ./common.product
+. ./common.filter
+. ./common.check
+
+do_valgrind=false
+if [ "$1" = "--valgrind" ]
+then
+    _check_valgrind
+    do_valgrind=true
+elif which valgrind >/dev/null 2>&1
+then
+    [ "$PCPQA_VALGRIND" = both ] || \
+        _notrun "valgrind variant qa/1750 will be run"
+fi
+
+_cleanup()
+{
+    cd $here
+    [ -f $PCP_VAR_DIR/config/pmda/60.47.$seq ] && _restore_config $PCP_VAR_DIR/config/pmda/60.47
+    $sudo rm -rf $tmp $tmp.*
+}
+
+status=0	# success is the default!
+trap "_cleanup; exit \$status" 0 1 2 3 15
+
+_filter()
+{
+    sed \
+	-e "s@$tmp@TMP@g" \
+	-e "s@/privateTMP@TMP@g" \
+    # end
+}
+
+# need a new smt indom_cache each iteration, save original
+#
+[ -f $PCP_VAR_DIR/config/pmda/60.47 ] && _save_config $PCP_VAR_DIR/config/pmda/60.47
+
+# real QA test starts here
+root=$tmp.root
+LINUX_STATSPATH=$root; export LINUX_STATSPATH
+pmda=$PCP_PMDAS_DIR/linux/pmda_linux.so,linux_init
+local="-L -K clear -K add,60,$pmda"
+metrics='hinv.ncpu hinv.cpu.topology'
+debug='-Dappl7'
+
+for tgz in $here/linux/cpu-topology-*.tgz
+do
+    base=`basename $tgz`
+    $sudo rm -f $PCP_VAR_DIR/config/pmda/60.47
+    LINUX_NCPUS=`echo $tgz | sed -e 's/.*-\([0-9][0-9]*\)\.tgz$/\1/'`
+    export LINUX_NCPUS
+    rm -fr $root
+    mkdir $root || _fail "mkdir $root failed when processing $tgz"
+    cd $root
+    tar xzf $tgz
+    echo "== Checking metric values - $base"
+    case "$tgz"
+    in
+	*bozo-vm*)
+	    _triage_wait_point "about to try LINUX_STATSPATH=$LINUX_STATSPATH LINUX_NCPUS=$LINUX_NCPUS pminfo $debug $local -f $metrics"
+	    ;;
+    esac
+    if $do_valgrind
+    then
+	_run_valgrind pminfo $debug $local -f $metrics
+    else
+	pminfo $debug $local -f $metrics 2>&1
+    fi \
+    | _filter
+    echo && echo "== done" && echo
+
+    cd $here
+done
+
+exit
+
+
+# success, all done
+exit
