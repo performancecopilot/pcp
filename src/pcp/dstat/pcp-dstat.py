@@ -1201,7 +1201,7 @@ class DstatTool(object):
         elif plugin.name in ['times']:    # short-form formatted time
             value = stamp().strftime(TIMEMIN)
         if plugin.name in ['epoch-adv', 'time-adv']: # with milliseconds
-            value = value + '.' + str(stamp.value.tv_nsec * 1000000)[:3]
+            value += '.%03d' % (stamp.value.tv_nsec // 1000000)
         return value
 
     @staticmethod
