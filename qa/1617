@@ -86,7 +86,7 @@ _filter_values()
 _filter_context_debug()
 {
     sed \
-	-e '/^on_client_/d' \
+	-e '/ on_client_/d' \
 	-e '/^pmNewContext(/d' \
 	-e '/^pmDestroyContext(/ { /-> 0, curr_handle=/d; }' \
 	-e '/^Dump Contexts:/d' \
