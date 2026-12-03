@@ -1,6 +1,7 @@
 #!/usr/bin/env pmpython
 """Check dstat's visible rows without depending on live metric values."""
 
+import curses
 import errno
 import fcntl
 import os
@@ -111,7 +112,10 @@ if __name__ == '__main__':
     if re.search(rb'\x1b\[[0-9;]*m', output):
         raise RuntimeError('color attributes remain in --nocolor output')
     check_rows(visible_rows(output))
-    if b'\x1b[2K\x1b[0G' not in output:
+    curses.setupterm('xterm')
+    overwrite = curses.tparm(curses.tigetstr('hpa'), 0) + curses.tigetstr('el')
+    # A new row may start with the same controls. Require one within a row.
+    if not re.search(rb'\d[ \t]*' + re.escape(overwrite), output):
         raise RuntimeError('intermediate updates did not overwrite the current row')
     print('Terminal updates without colors: OK')
 

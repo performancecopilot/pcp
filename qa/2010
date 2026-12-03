@@ -17,7 +17,13 @@ $PCP_PYTHON_PROG -c '
 import curses
 import sys
 curses.setupterm("xterm")
-sys.exit(not (curses.tigetstr("el") and curses.tigetstr("hpa")))
+erase = curses.tigetstr("el")
+start = curses.tigetstr("hpa")
+if not (erase and start):
+    sys.exit(1)
+start = curses.tparm(start, 0)
+controls = (start + erase).decode("ascii")
+sys.exit(not start or "$<" in controls)
 ' >/dev/null 2>&1 || _notrun "Python curses or xterm cursor controls are not available"
 _need_metric kernel.percpu.cpu.irq.soft
 

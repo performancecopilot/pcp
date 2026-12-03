@@ -171,14 +171,23 @@ class DstatTerminal:
         return False
 
     def get_update(self):
-        """Return whether the terminal supports in-place updates"""
+        """Return the terminal sequence for clearing the current line"""
         if curses is None or not sys.stdout.isatty():
-            return False
+            return ''
         try:
             curses.setupterm()
-            return bool(curses.tigetstr('el') and curses.tigetstr('hpa'))
+            clearline = curses.tigetstr('el')
+            linestart = curses.tigetstr('hpa')
+            if not clearline or not linestart:
+                return ''
+            linestart = curses.tparm(linestart, 0)
+            controls = linestart + clearline
+            # The text stream cannot apply terminfo padding.
+            if not linestart or b'$<' in controls:
+                return ''
+            return controls.decode('ascii')
         except Exception:
-            return False
+            return ''
 
     @staticmethod
     def set_title(arguments, context):
@@ -574,7 +583,7 @@ class DstatTool(object):
         if self.color is None:
             self.color = self.term.get_color()
 
-        ### Disable text styling, preserving cursor controls on terminals
+        ### Disable text styling and select the terminal's refresh controls
         if not self.color:
             controls = self.term.get_update()
             if not controls:
@@ -584,8 +593,8 @@ class DstatTool(object):
             for key in list(THEME.keys()):
                 THEME[key] = ''
             for key in list(ANSI.keys()):
-                if not controls or key in ('reset', 'bold', 'reverse', 'underline', 'default'):
-                    ANSI[key] = ''
+                ANSI[key] = ''
+            ANSI['clearline'] = controls
             THEME['colors_hi'] = (ANSI['default'],)
             THEME['colors_lo'] = (ANSI['default'],)
 
