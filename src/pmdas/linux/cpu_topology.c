@@ -173,7 +173,7 @@ refresh_cpu_topology(void)
 			p++;
 		    
 		    n = strtol(p, NULL, 10);
-		    if (n < 1 || n > INT_MAX -1) {
+		    if (n < 0 || n > INT_MAX -1) {
 			if (pmDebugOptions.appl7)
 			    fprintf(stderr, "refresh_cpu_topology: impossible nmax_ncpu %ld\n", n);
 		    }
