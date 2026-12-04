@@ -82,7 +82,7 @@ $5 ~ /[/]?sudo$/ && ($6 ~ /^pm[a-z]*$/ || $6 ~ /[/]pm[a-z]*$/)	{
     }
     {
 	# some commands have a "safe" first argument
-	if ($5 ~ /[/]?sh$/ || $5 ~ /[/]?sudo$/)
+	if ($5 ~ /[/]?sh$/ || $5 ~ /[/]?sudo$/ || $5 ~ /[/]?sshd-session:$/)
 	    start = 7
 	else
 	    start = 6
@@ -204,8 +204,12 @@ then
 	program=`basename "$name"`
 	pidlist=`_get_pids_by_name -a "$program" | tr '\012' ' '`
 	$nflag && echo "pidlist=$pidlist"
-	pids="$pids$pfx$pidlist"
-	pfx=' '
+	if [ -n "$pidlist" ]
+	then
+	    # matched at least one process
+	    pids="$pids$pfx$pidlist"
+	    pfx=' '
+	fi
     done
     if [ -f $auditfile ] && [ ! -L $auditfile ] && [ -w $auditfile ]
     then
@@ -225,8 +229,12 @@ then
 	program=`basename "$name"`
 	pidlist=`cat "$PCP_RUN_DIR/${program}.pid" 2>/dev/null`
 	$nflag && echo "pidlist=$pidlist"
-	pids="$pids$pfx$pidlist"
-	pfx=' '
+	if [ -n "$pidlist" ]
+	then
+	    # matched at least one process
+	    pids="$pids$pfx$pidlist"
+	    pfx=' '
+	fi
     done
     if [ -f $auditfile ] && [ ! -L $auditfile ] && [ -w $auditfile ]
     then
