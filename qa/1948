@@ -64,6 +64,41 @@ _stop_auto_restart pmcd
 
 _pmdaopentelemetry_save_config
 _pmdaopentelemetry_install
+
+# The PMDA fetches each source once per fetch PDU, but it *also* re-fetches
+# any source whose cached data is older than the refresh interval (-R,
+# default 10 seconds) whenever the PMNS is looked at.  The fake endpoints
+# below only hand out --limit responses and then stop answering, so this
+# test depends on exactly one HTTP GET per pminfo; because the output
+# records both the returned values (which encode the response counter) and
+# the PM_ERR_AGAIN "Try again" errors seen once an endpoint is exhausted,
+# a time-based refresh that fires mid-loop shifts that pattern by a fetch.
+# That is not a PMDA bug, just a speed dependency: on slow machines (seen
+# on ppc64le, not on x86_64 with identical packages) the loop across the
+# earlier sources takes longer than the 10 second interval, so source4 is
+# re-fetched an extra time and its 3rd fetch already fails.  Pin the
+# refresh interval well beyond the test's duration so the number of
+# fetches, and hence the output, depends only on what the test does.
+#
+iam=opentelemetry
+sed <$PCP_PMCDCONF_PATH -e "/^$iam[[:space:]]/s/$/ -R 3600/" >$tmp.conf
+$sudo cp $tmp.conf $PCP_PMCDCONF_PATH
+if ! grep -q "^$iam[[:space:]].*-R 3600" $PCP_PMCDCONF_PATH
+then
+    echo "Oops ... cannot add -R 3600 to the $iam line in $PCP_PMCDCONF_PATH"
+    cat $PCP_PMCDCONF_PATH
+    exit 1
+fi
+# the restart chatter is not interesting to the .out file, so keep it in .full
+#
+if ! _service pmcd restart >$tmp.tmp 2>&1
+then
+    cat $tmp.tmp
+    exit 1
+fi
+_filter_pcp_restart <$tmp.tmp >>$here/$seq.full
+sleep 2
+
 port=`_find_free_port 10000`
 echo "port=$port" >>$here/$seq.full
 
