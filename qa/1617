@@ -97,6 +97,8 @@ _filter_context_debug()
 	-e '/^__pmSetVersionIPC:/d' \
 	-e '/^IPC table /d' \
 	-e '/^refcnt=[0-9]* vol=[0-9]* offset=[0-9]*/d' \
+	-e '/ Debug: on_client_connection: /d' \
+	-e '/ Debug: on_client_close: /d' \
     # end
 }
 
