@@ -1,0 +1,4 @@
+QA output created by 2010
+Terminal updates without colors: OK
+Redirected output without escapes: OK
+Unsupported terminals without escapes: OK
