@@ -22,3 +22,11 @@
 # BAD, STRING parameter with ep_len 2, unpack does memcpy() with a
 # negative length
 ? PDU_RESULT 42 45296 789000 1 pmid(sampledso.event.records) 1 2 0 11 typelen(EVENT.32) 1 45296 0 6 1 pmid(sampledso.event.param_string) typelen(STRING.2)
+
+# result: len type from timestamp[2] numpmid pmid numval
+#    valfmt (SPTR) inst <ptr> <type+len> nevrec timestamp[2] flags
+#    nparam pmid <type+len> pmid <type+len>
+# BAD, empty AGGREGATE parameter (ep_len 4, valid) then a U32 with
+# ep_len 4, so the dump runs; it must not read a word from the empty
+# aggregate (that would be the next parameter's pmid)
+? PDU_RESULT 42 45296 789000 1 pmid(sampledso.event.records) 1 2 0 11 typelen(EVENT.40) 1 45296 0 6 2 pmid(sampledso.event.param_aggregate) typelen(AGGREGATE.4) pmid(sampledso.event.param_u32) typelen(U32.4)

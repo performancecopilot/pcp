@@ -151,6 +151,17 @@ nrecords: 1
 Event Record [0] flags=6 with 1 parameters
     Parameter [0]: Error: parameter too small
 pdu-gadget: pmUnpackEventRecords: Insufficient elements in list
+32: __pmDecodeResult: sts=0 ...
+__pmResult timestamp: 45296.789000000 12:34:56.789000000 numpmid: 1
+  30.0.136 (sampledso.event.records): numval: 1 valfmt: 2 vlist[]:
+    inst [0 or "fungus"] value [1 event record timestamp 12:34:56.000]
+Event Records Dump ...
+PMID: 30.0.136 numval: 1 valfmt: 2 inst: 0 vtype: EVENT vlen: 40
+nrecords: 1
+Event Record [0] flags=6 with 2 parameters
+    Parameter [0]: sampledso.event.param_aggregate = []
+    Parameter [1]: Error: parameter too small
+pdu-gadget: pmUnpackEventRecords: Insufficient elements in list
 
 === pdudata/fetch ===
 7: __pmDecodeCreds: sts=0 sender=42 credcount=1 ...

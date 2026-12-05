@@ -130,7 +130,11 @@ dump_parameter(FILE *f, pmEventParameter *epp)
 	    break;
 	case PM_TYPE_AGGREGATE:
 	case PM_TYPE_AGGREGATE_STATIC:
-	    fprintf(f, " = [%08x...]", ((__uint32_t *)vbuf)[0]);
+	    /* an empty aggregate (ep_len == PM_VAL_HDR_SIZE) has no word */
+	    if (epp->ep_len >= PM_VAL_HDR_SIZE + sizeof(__uint32_t))
+		fprintf(f, " = [%08x...]", ((__uint32_t *)vbuf)[0]);
+	    else
+		fprintf(f, " = []");
 	    break;
 	case PM_TYPE_UNKNOWN:
 	    fprintf(f, " : unknown type");
