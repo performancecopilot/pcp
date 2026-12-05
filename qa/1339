@@ -181,6 +181,7 @@ echo 'socket
 Internet
 '$port1 | $sudo ./Install -e >$tmp.out 2>&1
 _filter <$tmp.out
+cat $tmp.out >>$seq_full
 echo "+++ after first Install" >>$seq_full
 pmcd_pid="`cat \"$PCP_RUN_DIR\"/pmcd.pid 2>$tmp.err`"
 if [ -n "$pmcd_pid" ]
@@ -204,6 +205,7 @@ echo 'socket
 Internet
 '$port2 | $sudo ./Install -e >$tmp.out 2>&1
 _filter <$tmp.out
+cat $tmp.out >>$seq_full
 echo "+++ after second Install" >>$seq_full
 pmcd_pid="`cat \"$PCP_RUN_DIR\"/pmcd.pid 2>$tmp.err`"
 if [ -n "$pmcd_pid" ]
