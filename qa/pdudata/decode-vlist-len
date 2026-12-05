@@ -1,0 +1,23 @@
+# PDU specifications, used by ../src/pdu-gadget to produce a
+# binary PDU stream for QA
+#
+# PDU_RESULT test cases for __pmDecodeValueSet(), a vlist that does
+# not fit in the PDU
+#
+# valfmt: PM_VAL_INSITU (0) or PM_VAL_DPTR (1) or PM_VAL_SPTR (2)
+#
+# credentials: len type from ncred cred[0]
+? PDU_CREDS 42 1 0x01020000
+
+# result: len type from sec usec numpmid <vlist>[...]
+# <vlist>: pmid numval valfmt <val>
+# <val>: inst lval (PM_VAL_INSITU) else inst pval (PM_VAL_?PTR)
+# BAD, numval 40 insitu values but only 1 sent, so the 2nd vlist
+# would start past the end of the PDU
+? PDU_RESULT 42 1 0 2 pmid(0.0.1) 40 0 0 42
+
+# result: len type from sec usec numpmid <vlist>[...]
+# <vlist>: pmid numval valfmt <val>
+# <val>: inst lval (PM_VAL_INSITU) else inst pval (PM_VAL_?PTR)
+# BAD, numval 1 but the PDU ends before valfmt
+? PDU_RESULT 42 1 0 1 pmid(0.0.1) 1

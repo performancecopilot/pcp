@@ -492,7 +492,6 @@ __pmDecodeValueSet(__pmPDU *pdubuf, int pdulen, __pmPDU *data, char *pduend,
 	vsize += sizeof(vlp->pmid) + sizeof(vlp->numval);
 	nvsize += sizeof(pmValueSet);
 	numval = ntohl(vlp->numval);
-	valfmt = ntohl(vlp->valfmt);
 	if (pmDebugOptions.pdu && pmDebugOptions.desperate) {
 	    pmID	pmid = __ntohpmID(vlp->pmid);
 	    char	strbuf[20];
@@ -520,6 +519,18 @@ __pmDecodeValueSet(__pmPDU *pdubuf, int pdulen, __pmPDU *data, char *pduend,
 			i, numval, (long)check);
 		return PM_ERR_IPC;
 	    }
+	    /*
+	     * the whole vlist must be in the PDU buffer, insitu values
+	     * too, else the next vlp would be past the end of the PDU
+	     */
+	    check = sizeof(*vlp) + (numval - 1) * sizeof(vlp->vlist[0]);
+	    if (check > (size_t)(pduend - (char *)vlp)) {
+		if (pmDebugOptions.pdu)
+		    fprintf(stderr, "__pmDecodeValueSet: PM_ERR_IPC: pmid[%d] numval=%d vlist past end of PDU buffer\n",
+			i, numval);
+		return PM_ERR_IPC;
+	    }
+	    valfmt = ntohl(vlp->valfmt);
 	    vsize += sizeof(vlp->valfmt) + numval * sizeof(__pmValue_PDU);
 	    nvsize += (numval - 1) * sizeof(pmValue);
 
