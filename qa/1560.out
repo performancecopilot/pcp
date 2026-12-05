@@ -123,6 +123,46 @@ __pmDecodeXtendError: PM_ERR_IPC: hdr.len 12 != sizeof(p_error_t) 16 and != size
 __pmDecodeXtendError: PM_ERR_IPC: hdr.len 12 != sizeof(x_error_t) 20
 20: __pmDecodeXtendError failed: IPC protocol failure
 
+=== pdudata/event-param-len ===
+11: __pmDecodeResult: sts=0 ...
+__pmResult timestamp: 45296.789000000 12:34:56.789000000 numpmid: 1
+  30.0.136 (sampledso.event.records): numval: 1 valfmt: 2 vlist[]:
+    inst [0 or "fungus"] value [1 event record timestamp 12:34:56.000]
+    --- event record [0] timestamp 12:34:56.000 flags 0x6 (start,end) ---
+    30.0.129 (sampledso.event.param_u32): numval: 1 valfmt: 0 vlist[]:
+       value 1234
+17: __pmDecodeResult: sts=0 ...
+__pmResult timestamp: 45296.789000000 12:34:56.789000000 numpmid: 1
+  30.0.136 (sampledso.event.records): numval: 1 valfmt: 2 vlist[]:
+    inst [0 or "fungus"] value [1 event record timestamp 12:34:56.000]
+Event Records Dump ...
+PMID: 30.0.136 numval: 1 valfmt: 2 inst: 0 vtype: EVENT vlen: 32
+nrecords: 1
+Event Record [0] flags=6 with 1 parameters
+    Parameter [0]: Error: parameter too small
+pdu-gadget: pmUnpackEventRecords: Insufficient elements in list
+24: __pmDecodeResult: sts=0 ...
+__pmResult timestamp: 45296.789000000 12:34:56.789000000 numpmid: 1
+  30.0.136 (sampledso.event.records): numval: 1 valfmt: 2 vlist[]:
+    inst [0 or "fungus"] value [1 event record timestamp 12:34:56.000]
+Event Records Dump ...
+PMID: 30.0.136 numval: 1 valfmt: 2 inst: 0 vtype: EVENT vlen: 32
+nrecords: 1
+Event Record [0] flags=6 with 1 parameters
+    Parameter [0]: Error: parameter too small
+pdu-gadget: pmUnpackEventRecords: Insufficient elements in list
+32: __pmDecodeResult: sts=0 ...
+__pmResult timestamp: 45296.789000000 12:34:56.789000000 numpmid: 1
+  30.0.136 (sampledso.event.records): numval: 1 valfmt: 2 vlist[]:
+    inst [0 or "fungus"] value [1 event record timestamp 12:34:56.000]
+Event Records Dump ...
+PMID: 30.0.136 numval: 1 valfmt: 2 inst: 0 vtype: EVENT vlen: 40
+nrecords: 1
+Event Record [0] flags=6 with 2 parameters
+    Parameter [0]: sampledso.event.param_aggregate = []
+    Parameter [1]: Error: parameter too small
+pdu-gadget: pmUnpackEventRecords: Insufficient elements in list
+
 === pdudata/fetch ===
 7: __pmDecodeCreds: sts=0 sender=42 credcount=1 ...
     #0 = { type=0x1 a=0x2 b=0x0 c=0x0 }

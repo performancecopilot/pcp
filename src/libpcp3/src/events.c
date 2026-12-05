@@ -63,6 +63,26 @@ dump_flags(FILE *f, unsigned int flags, int nparams)
     return 0;
 }
 
+/*
+ * Smallest ep_len for a parameter of this type: the type/len word,
+ * plus the value for the fixed size types.
+ */
+static unsigned int
+param_minlen(unsigned int type)
+{
+    switch (type) {
+	case PM_TYPE_32:
+	case PM_TYPE_U32:
+	case PM_TYPE_FLOAT:
+	    return PM_VAL_HDR_SIZE + sizeof(__int32_t);
+	case PM_TYPE_64:
+	case PM_TYPE_U64:
+	case PM_TYPE_DOUBLE:
+	    return PM_VAL_HDR_SIZE + sizeof(__int64_t);
+    }
+    return PM_VAL_HDR_SIZE;
+}
+
 static void
 dump_parameter(FILE *f, pmEventParameter *epp)
 {
@@ -110,7 +130,11 @@ dump_parameter(FILE *f, pmEventParameter *epp)
 	    break;
 	case PM_TYPE_AGGREGATE:
 	case PM_TYPE_AGGREGATE_STATIC:
-	    fprintf(f, " = [%08x...]", ((__uint32_t *)vbuf)[0]);
+	    /* an empty aggregate (ep_len == PM_VAL_HDR_SIZE) has no word */
+	    if (epp->ep_len >= PM_VAL_HDR_SIZE + sizeof(__uint32_t))
+		fprintf(f, " = [%08x...]", ((__uint32_t *)vbuf)[0]);
+	    else
+		fprintf(f, " = []");
 	    break;
 	case PM_TYPE_UNKNOWN:
 	    fprintf(f, " : unknown type");
@@ -236,6 +260,10 @@ dump_event_records(FILE *f, pmValueSet *vsp, int idx, int highres)
 		fprintf(f, " Error: buffer overflow\n");
 		return;
 	    }
+	    if (epp->ep_len < param_minlen(epp->ep_type)) {
+		fprintf(f, " Error: parameter too small\n");
+		return;
+	    }
 	    dump_parameter(f, epp);
 	    base += size;
 	}
@@ -347,6 +375,9 @@ check_event_records(pmValueSet *vsp, int idx, int highres)
 	    size = sizeof(epp->ep_pmid) + PM_PDU_SIZE_BYTES(epp->ep_len);
 	    if (base + size > valend)
 		return PM_ERR_TOOBIG;
+	    /* the value must fit in ep_len, as unpack reads it by type */
+	    if (epp->ep_len < param_minlen(epp->ep_type))
+		return PM_ERR_TOOSMALL;
 	    base += size;
 	}
     }
