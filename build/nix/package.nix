@@ -264,11 +264,6 @@ pkgs.stdenv.mkDerivation rec {
     ./patches/python-pmapi-no-reconnect.patch
     # Use portable pwd fallback instead of hardcoded /bin/pwd which doesn't exist on NixOS
     ./patches/shell-portable-pwd.patch
-    # Build fixes exposed by newer nixpkgs, pending upstream (drop once merged):
-    # - file(1) 5.46+ Mach-O output broke objstyle -> bad SIM_ABI (darwin)
-    ./patches/objstyle-macho-file546.patch
-    # - make -j race on perl .bundle linker fixup (darwin)
-    ./patches/perl-macos-bundle-race.patch
   ];
 
   postPatch = ''
