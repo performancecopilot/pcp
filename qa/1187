@@ -125,6 +125,24 @@ echo "CSV instances contents" | tee -a $seq_full
 cat $tmp.csv2 | tee -a $seq_full | filter_info
 echo "CSV instances complete" | tee -a $seq_full
 
+echo "Millisecond timestamps"
+# The archive starts at 06:04:49.715127 UTC.
+# Use an absolute origin to ensure the whole-second sample is exact.
+timestamp_csv="$tmp.msec.csv"
+for origin in @06:04:51 +1.285873 +1.383873 +1.384873 +1.385873 +1.483873
+do
+    rm -f "$timestamp_csv"
+    DSTAT_TIMEFMT='%H:%M:%S' \
+	pcp --archive "$here/archives/pcp-dstat" --origin "$origin" --timezone UTC \
+	    dstat --time-adv --epoch-adv --load -o "$timestamp_csv" 1 1 \
+	    >"$tmp.out" 2>"$tmp.err" || {
+		cat "$tmp.err" >> "$seq_full"
+		_fail "dstat failed for archive origin $origin"
+	    }
+    awk -F'|' '/^[0-9][0-9]:/ { print $1 "|" $2 }' "$tmp.out"
+    awk -F, '/^[0-9][0-9]:/ { print $1 "," $2 }' "$timestamp_csv"
+done
+
 # success, -D all done
 status=0
 exit
