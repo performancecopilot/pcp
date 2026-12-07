@@ -1,0 +1,41 @@
+#!/bin/sh
+# PCP QA Test No. 2010
+# Check intermediate dstat updates with colors disabled.
+#
+#
+
+seq=`basename $0`
+echo "QA output created by $seq"
+
+. ./common.product
+. ./common.filter
+. ./common.check
+
+DSTAT="$PCP_BINADM_DIR/pcp-dstat"
+test -x "$DSTAT" || _notrun "pcp-dstat is not installed"
+$PCP_PYTHON_PROG -c '
+import curses
+import sys
+curses.setupterm("xterm")
+erase = curses.tigetstr("el")
+start = curses.tigetstr("hpa")
+if not (erase and start):
+    sys.exit(1)
+start = curses.tparm(start, 0)
+controls = (start + erase).decode("ascii")
+sys.exit(not start or "$<" in controls)
+' >/dev/null 2>&1 || _notrun "Python curses or xterm cursor controls are not available"
+_need_metric kernel.percpu.cpu.irq.soft
+
+_cleanup()
+{
+    cd $here
+    $sudo rm -f $tmp $tmp.*
+}
+
+status=1
+trap "_cleanup; exit \$status" 0 1 2 3 15
+
+$PCP_PYTHON_PROG src/dstat_refresh.python "$DSTAT" "$seq_full"
+status=$?
+exit
