@@ -21,6 +21,7 @@
 # pylint: disable=too-many-arguments, too-many-positional-arguments
 # pylint: disable=expression-not-assigned
 
+import json
 import os
 import re
 import time
@@ -265,6 +266,7 @@ class Metric(object):
             self.source.pmda.debug('store_inst mname="%s" singular=True value="%s" labels=%s' % (self.mname, value, labels))
         else:
             instname = None
+            legacy = None
             if self.pcpline: # pmproxy
                 # NB: no quoting/transforms - preserve incoming value verbatim
                 if 'instname' in labels.keys():
@@ -280,7 +282,13 @@ class Metric(object):
                         instname += ' '
                     instname += key + ":" + val + ""
                     self.labels[key] = val
-            inst = self.indom_table.intern_lookup_value(instname)
+                # Before escaped backslashes were decoded, a "\\" escape
+                # was stored verbatim, doubling backslashes in instance
+                # names.  Re-create that legacy spelling so an existing
+                # persistent instance keeps its identifier across upgrade.
+                if '\\' in instname:
+                    legacy = instname.replace('\\', '\\\\')
+            inst = self.indom_table.intern_lookup_value(instname, legacy)
 
         self.values[inst] = value
         self.inst_labels[inst] = labels
@@ -396,11 +404,24 @@ class PersistentNameTable(object):
                 self.pmda.err("cannot save %s: %s" % (self.store_file_name, e))
 
 
-    def intern_lookup_value(self, name):
-        '''Add/lookup given name, return its persistent identifier.'''
+    def intern_lookup_value(self, name, legacy_name=None):
+        '''Add/lookup given name, return its persistent identifier.
+
+        If name is new but legacy_name is already known, the existing
+        entry is renamed in place so that it keeps its identifier.  This
+        allows an instance name to be corrected without clients (and
+        archives) that hold the old identifier losing the instance.
+        '''
         if name in self.names_to_instances: # fast path
             # mapping the translated name to inst
             return self.names_to_instances[name]
+        elif legacy_name is not None and legacy_name in self.names_to_instances:
+            # renamed instance, preserve its existing identifier
+            num = self.names_to_instances.pop(legacy_name)
+            self.instances[num] = name
+            self.names_to_instances[name] = num
+            self.need_save = True
+            return num
         else: # new name
             num = len(self.instances)
             if num > self.maxnum:
@@ -491,7 +512,10 @@ class SampleLineParser(object):
             self.lvalue += char
 
     def parse_label_value_escapechar(self, char):
-        if char == 'n':
+        if char == '\\':
+            self.state = self.parse_label_value
+            self.lvalue += '\\'
+        elif char == 'n':
             self.state = self.parse_label_value
             self.lvalue += '\n'
         elif char == '"':
@@ -1421,16 +1445,9 @@ class OpenMetricsPMDA(PMDA):
         '''
         Convert a dict of labels into a jsonb string.
         '''
-        ret = None
-        if labelset is not None:
-            for name, val in labelset.items():
-                if ret is None:
-                    ret = '"%s":"%s"' % (name, val)
-                else:
-                    ret = ret + ',"%s":"%s"' % (name, val)
-        if ret is None:
+        if not labelset:
             return '{}'
-        return '{%s}' % ret
+        return json.dumps(labelset, separators=(',', ':'))
 
     def openmetrics_label(self, ident, typeid):
         '''
@@ -1445,7 +1462,7 @@ class OpenMetricsPMDA(PMDA):
             for _, v in self.source_by_cluster.items():
                 for _, mv in v.metrics_by_name.items():
                     if mv.mindom == indom:
-                        ret = '{"source":"%s"}' % v.name
+                        ret = json.dumps({"source": v.name}, separators=(',', ':'))
                         break
 
         elif typeid == c_api.PM_LABEL_CLUSTER:
@@ -1460,7 +1477,8 @@ class OpenMetricsPMDA(PMDA):
                     # label inserted by pmcd (at the context label level).  Details
                     # of the label hierarchy rules are in the "PRECEDENCE" section
                     # of the pmLookupLabels(3) man page.
-                    ret = '{"script":"%s", "source":"%s"}' % (s.path, s.name)
+                    ret = json.dumps({"script": s.path, "source": s.name},
+                                     separators=(',', ':'))
                 else:
                     # extract hostname label from the URL
                     if s.url.startswith("http"):
@@ -1471,7 +1489,8 @@ class OpenMetricsPMDA(PMDA):
                         host = "localhost"
                     if host == "localhost":
                         host = gethostname()
-                    ret = '{"hostname":"%s", "source":"%s", "url":"%s"}' % (host, s.name, s.url)
+                    ret = json.dumps({"hostname": host, "source": s.name, "url": s.url},
+                                     separators=(',', ':'))
             except:
                 pass # ignore key error for unknown cluster number
 
@@ -1516,20 +1535,19 @@ class OpenMetricsPMDA(PMDA):
                             if inst == i:
                                 self.debug('openmetrics_label_callback: found inst label "%s"' % nm) if self.dbg else None
                                 if i in mv.inst_labels:
+                                    if instlabels is None:
+                                        instlabels = {}
                                     for l, val in mv.inst_labels[i].items():
                                         if l != "instname":
-                                            if instlabels is None:
-                                                instlabels = '"%s":"%s"' % (l, val)
-                                            else:
-                                                instlabels = instlabels + "," + '"%s":"%s"' % (l, val)
+                                            instlabels[l] = val
         except Exception as e:
             self.debug("openmetrics_label_callback: exception %s" % e)
             self.debug(traceback.format_exc())
 
-        self.debug('openmetrics_label_callback returning "{%s}"' % instlabels) if self.dbg else None
+        self.debug('openmetrics_label_callback returning "%s"' % instlabels) if self.dbg else None
         if instlabels is None:
             return '{}'
-        return '{%s}' % instlabels
+        return json.dumps(instlabels, separators=(',', ':'))
 
 
     def openmetrics_notes(self, ident, typeid):

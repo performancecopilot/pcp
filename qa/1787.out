@@ -30,6 +30,10 @@ FILTER: EXCLUDE LABEL random
 opentelemetry.labelfiltering.labelMetric
     labels {"agent":"opentelemetry","label1":"someLabel","some_optional_label":"someValue","source":"labelfiltering"}
     value 5
+
+opentelemetry.labelfiltering.quoting
+    labels {"agent":"opentelemetry","command_args":"[\"/usr/local/bin/node\",\"/app/server.js\"]","source":"labelfiltering"}
+    value 1
 == Note: check 1787.full for details
 
 === remove opentelemetry agent ===

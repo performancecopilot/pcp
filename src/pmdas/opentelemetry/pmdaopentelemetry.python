@@ -1383,16 +1383,9 @@ class OpenTelemetryPMDA(PMDA):
         Convert a dict of labels into a jsonb string.
         '''
         self.debug("in jsonb_labelset function and labelset argument --> %s" % labelset) if self.dbg else None
-        ret = None
-        if labelset is not None:
-            for name, val in labelset.items():
-                if ret is None:
-                    ret = '"%s":"%s"' % (name, val)
-                else:
-                    ret = ret + ',"%s":"%s"' % (name, val)
-        if ret is None:
+        if not labelset:
             return '{}'
-        return '{%s}' % ret
+        return json.dumps(labelset, separators=(',', ':'))
 
     def opentelemetry_label(self, ident, typeid):
         '''
@@ -1407,7 +1400,7 @@ class OpenTelemetryPMDA(PMDA):
             for _, v in self.source_by_cluster.items():
                 for _, mv in v.metrics_by_name.items():
                     if mv.mindom == indom:
-                        ret = '{"source":"%s"}' % v.name
+                        ret = json.dumps({"source": v.name}, separators=(',', ':'))
                         break
 
         elif typeid == c_api.PM_LABEL_CLUSTER:
@@ -1422,7 +1415,8 @@ class OpenTelemetryPMDA(PMDA):
                     # label inserted by pmcd (at the context label level).  Details
                     # of the label hierarchy rules are in the "PRECEDENCE" section
                     # of the pmLookupLabels(3) man page.
-                    ret = '{"script":"%s", "source":"%s"}' % (s.path, s.name)
+                    ret = json.dumps({"script": s.path, "source": s.name},
+                                     separators=(',', ':'))
                 else:
                     # extract hostname label from the URL
                     if s.url.startswith("http"):
@@ -1433,7 +1427,8 @@ class OpenTelemetryPMDA(PMDA):
                         host = "localhost"
                     if host == "localhost":
                         host = gethostname()
-                    ret = '{"hostname":"%s", "source":"%s", "url":"%s"}' % (host, s.name, s.url)
+                    ret = json.dumps({"hostname": host, "source": s.name, "url": s.url},
+                                     separators=(',', ':'))
             except:
                 pass # ignore key error for unknown cluster number
 
@@ -1478,20 +1473,25 @@ class OpenTelemetryPMDA(PMDA):
                             if inst == i:
                                 self.debug('opentelemetry_label_callback: found inst label "%s"' % nm) if self.dbg else None
                                 if i in mv.inst_labels:
+                                    if instlabels is None:
+                                        instlabels = {}
                                     for l, val in mv.inst_labels[i].items():
                                         if l != "instname":
-                                            if instlabels is None:
-                                                instlabels = '"%s":"%s"' % (l, val)
-                                            else:
-                                                instlabels = instlabels + "," + '"%s":"%s"' % (l, val)
+                                            # Sum and gauge metrics with more than one data
+                                            # point store {index: labels} in inst_labels, so
+                                            # keep formatting both sides as the "%s" did.
+                                            # Storing the nested dict as-is would turn it
+                                            # into compound labels (0.zone, 0.pod, ...)
+                                            # instead of the single scalar label.
+                                            instlabels[str(l)] = str(val)
         except Exception as e:
             self.debug("opentelemetry_label_callback: exception %s" % e)
             self.debug(traceback.format_exc())
 
-        self.debug('opentelemetry_label_callback returning "{%s}"' % instlabels) if self.dbg else None
+        self.debug('opentelemetry_label_callback returning "%s"' % instlabels) if self.dbg else None
         if instlabels is None:
             return '{}'
-        return '{%s}' % instlabels
+        return json.dumps(instlabels, separators=(',', ':'))
 
 
     def opentelemetry_notes(self, ident, typeid):
