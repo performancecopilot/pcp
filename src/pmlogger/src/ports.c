@@ -472,6 +472,9 @@ GetPorts(char *file)
 		++socketsCreated;
 	    }
 	}
+	else {
+	    __pmCloseSocket(fd);
+	}
     }
 
     if (socketsCreated != 0) {
