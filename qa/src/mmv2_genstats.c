@@ -86,15 +86,65 @@ static mmv_metric2_t metrics[] = {
 static inline int indom_count() { return sizeof(indoms)/sizeof(indoms[0]); }
 static inline int metric_count() { return sizeof(metrics)/sizeof(metrics[0]); }
 
-int 
-main(int ac, char * av[])
-{
-    pmAtomValue * atom;
-    char * file = (ac > 1) ? av[1] : "test";
-    int sleeper = (ac > 2) ? atoi(av[2]) : 0;
-    void * addr = mmv_stats2_init(file, 0, 0,
-			metrics, metric_count(), indoms, indom_count());
+static pmLongOptions longopts[] = {
+    { NULL, 1, 'c', "CLUSTER", "PMID cluster [default 0]" },
+    PMOPT_DEBUG,	/* -D */
+    PMAPI_OPTIONS_END
+};
 
+static pmOptions opts = {
+    .short_options = "c:D:",
+    .long_options = longopts,
+    .short_usage = "[options] [[file] sleep]",
+};
+
+int 
+main(int argc, char *argv[])
+{
+    pmAtomValue *atom;
+    char *file = "test";
+    int sleeper = 0;
+    int cluster = 1;	/* 0 is for mmv.control metrics */
+    int c;
+    void *addr;
+
+    pmSetProgname(argv[0]);
+
+    while ((c = pmGetOptions(argc, argv, &opts)) != EOF) {
+	switch (c) {
+
+	case 'c':	/* cluster in PMID */
+	    cluster = atoi(opts.optarg);
+	    if (cluster < 1 || cluster > 4095) {
+		fprintf(stderr, "%s: cluster %d is illegal\n", pmGetProgname(), cluster);
+		return 1;
+	    }
+	    break;	
+
+	}
+    }
+
+    if (opts.flags & PM_OPTFLAG_EXIT) {
+	pmUsageMessage(&opts);
+	return 0;
+    }
+
+    if (opts.optind < argc) {
+	file = argv[opts.optind];
+	opts.optind++;
+    }
+    if (opts.optind < argc) {
+	sleeper = atoi(argv[opts.optind]);
+	opts.optind++;
+    }
+
+    if (opts.optind < argc) {
+	pmUsageMessage(&opts);
+	return 1;
+    }
+
+    addr = mmv_stats2_init(file, cluster, 0,
+			metrics, metric_count(), indoms, indom_count());
     if (!addr) {
 	fprintf(stderr, "mmv_stats_init failed : %s\n", strerror(errno));
 	return 1;
