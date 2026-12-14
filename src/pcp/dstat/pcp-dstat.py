@@ -498,6 +498,7 @@ class DstatTool(object):
         self.header = 1
         self.output = False
         self.update = True
+        self.noupdate = False
         self.pidfile = False
         self.float = False
         self.integer = False
@@ -953,7 +954,7 @@ class DstatTool(object):
             self.blackonwhite = True
         elif opt in ['color']:
             self.color = True
-            self.update = True
+            self.update = not self.noupdate
         elif opt in ['float']:
             self.float = True
         elif opt in ['integer']:
@@ -967,6 +968,7 @@ class DstatTool(object):
         elif opt in ['noheaders']:
             self.header = False
         elif opt in ['noupdate']:
+            self.noupdate = True
             self.update = False
         elif opt in ['nomissed']:
             self.nomissed = True

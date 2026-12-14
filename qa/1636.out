@@ -4,3 +4,12 @@ CSV timestamp
 === done
 
 CSV timestamp complete
+
+--color
+3 writes, color on
+--noupdate --color
+2 writes, color on
+--color --noupdate
+2 writes, color on
+--color --noupdate --color
+2 writes, color on
