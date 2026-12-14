@@ -1,7 +1,9 @@
 QA output created by 881
 === all mode
+pidlist=PMCDPID 
 kill -TERM PMCDPID
 === program mode
+pidlist=PMCDPID
 kill -TERM PMCDPID
 === list of signals
 HUP USR1 USR2 TERM KILL
