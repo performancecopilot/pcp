@@ -110,6 +110,7 @@ pmLoadNameSpace: celsius -> 29.0.172
 pmLoadNameSpace: colour -> 29.0.5
 pmLoadNameSpace: colour -> 29.0.5
 pmLoadNameSpace: control -> 29.0.0
+pmLoadNameSpace: control -> 29.0.185
 pmLoadNameSpace: control -> 29.0.61
 pmLoadNameSpace: count -> 29.0.79
 pmLoadNameSpace: count_down -> 29.0.68
@@ -171,6 +172,7 @@ pmLoadNameSpace: m_float -> 29.0.151
 pmLoadNameSpace: magnitude -> 29.0.47
 pmLoadNameSpace: max -> 29.0.167
 pmLoadNameSpace: mega -> 29.0.119
+pmLoadNameSpace: metric -> 29.*.*
 pmLoadNameSpace: metric -> 29.0.86
 pmLoadNameSpace: microamp -> 29.0.180
 pmLoadNameSpace: microvolt -> 29.0.177

@@ -404,32 +404,34 @@ static pmDesc	desctab[] = {
     { PMDA_PMID(0,170), PM_TYPE_32, PM_INDOM_NULL, PM_SEM_INSTANT, PMDA_PMUNITS(0,0,0,0,0,0) },
 /* updown.control.reset */
     { PMDA_PMID(0,171), PM_TYPE_U32, PM_INDOM_NULL, PM_SEM_INSTANT, PMDA_PMUNITS(0,0,0,0,0,0) },
-/* sample.temperature.celsius */
+/* temperature.celsius */
     { PMDA_PMID(0,172), PM_TYPE_FLOAT, PM_INDOM_NULL, PM_SEM_INSTANT, PMDA_EXTRAUNITS(0, 0, 0, 0, 0, 0, PM_UNIT_TEMPERATURE, PM_TEMPERATURE_C) },
-/* sample.temperature.fahrenheit */
+/* temperature.fahrenheit */
     { PMDA_PMID(0,173), PM_TYPE_FLOAT, PM_INDOM_NULL, PM_SEM_INSTANT, PMDA_EXTRAUNITS(0, 0, 0, 0, 0, 0, PM_UNIT_TEMPERATURE, PM_TEMPERATURE_F) },
-/* sample.temperature.kelvin */
+/* temperature.kelvin */
     { PMDA_PMID(0,174), PM_TYPE_FLOAT, PM_INDOM_NULL, PM_SEM_INSTANT, PMDA_EXTRAUNITS(0, 0, 0, 0, 0, 0, PM_UNIT_TEMPERATURE, PM_TEMPERATURE_K) },
-/* sample.voltage.volt */
+/* voltage.volt */
     { PMDA_PMID(0,175), PM_TYPE_FLOAT, PM_INDOM_NULL, PM_SEM_INSTANT, PMDA_EXTRAUNITS(0, 0, 0, 0, 0, 0, PM_UNIT_VOLTAGE, PM_VOLTAGE_V) },
-/* sample.voltage.millivolt */
+/* voltage.millivolt */
     { PMDA_PMID(0,176), PM_TYPE_FLOAT, PM_INDOM_NULL, PM_SEM_INSTANT, PMDA_EXTRAUNITS(0, 0, 0, 0, 0, 0, PM_UNIT_VOLTAGE, PM_VOLTAGE_mV) },
-/* sample.voltage.microvolt */
+/* voltage.microvolt */
     { PMDA_PMID(0,177), PM_TYPE_FLOAT, PM_INDOM_NULL, PM_SEM_INSTANT, PMDA_EXTRAUNITS(0, 0, 0, 0, 0, 0, PM_UNIT_VOLTAGE, PM_VOLTAGE_uV) },
-/* sample.current.amp */
+/* current.amp */
     { PMDA_PMID(0,178), PM_TYPE_FLOAT, PM_INDOM_NULL, PM_SEM_INSTANT, PMDA_EXTRAUNITS(0, 0, 0, 0, 0, 0, PM_UNIT_CURRENT, PM_CURRENT_A) },
-/* sample.current.milliamp */
+/* current.milliamp */
     { PMDA_PMID(0,179), PM_TYPE_FLOAT, PM_INDOM_NULL, PM_SEM_INSTANT, PMDA_EXTRAUNITS(0, 0, 0, 0, 0, 0, PM_UNIT_CURRENT, PM_CURRENT_mA) },
-/* sample.current.microamp */
+/* current.microamp */
     { PMDA_PMID(0,180), PM_TYPE_FLOAT, PM_INDOM_NULL, PM_SEM_INSTANT, PMDA_EXTRAUNITS(0, 0, 0, 0, 0, 0, PM_UNIT_CURRENT, PM_CURRENT_uA) },
-/* sample.power.kilowatt */
+/* power.kilowatt */
     { PMDA_PMID(0,181), PM_TYPE_FLOAT, PM_INDOM_NULL, PM_SEM_INSTANT, PMDA_EXTRAUNITS(0, 0, 0, 0, 0, 0, PM_UNIT_POWER, PM_POWER_kW) },
-/* sample.power.watt */
+/* power.watt */
     { PMDA_PMID(0,182), PM_TYPE_FLOAT, PM_INDOM_NULL, PM_SEM_INSTANT, PMDA_EXTRAUNITS(0, 0, 0, 0, 0, 0, PM_UNIT_POWER, PM_POWER_W) },
-/* sample.power.milliwatt */
+/* power.milliwatt */
     { PMDA_PMID(0,183), PM_TYPE_FLOAT, PM_INDOM_NULL, PM_SEM_INSTANT, PMDA_EXTRAUNITS(0, 0, 0, 0, 0, 0, PM_UNIT_POWER, PM_POWER_mW) },
-/* sample.power.microwatt */
+/* power.microwatt */
     { PMDA_PMID(0,184), PM_TYPE_FLOAT, PM_INDOM_NULL, PM_SEM_INSTANT, PMDA_EXTRAUNITS(0, 0, 0, 0, 0, 0, PM_UNIT_POWER, PM_POWER_uW) },
+/* volatile.control */
+    { PMDA_PMID(0,185), PM_TYPE_U32, PM_INDOM_NULL, PM_SEM_INSTANT, PMDA_PMUNITS(0,0,0,0,0,0) },
 
 /*
  * dynamic PMNS ones
@@ -461,7 +463,8 @@ static pmDesc	desctab[] = {
     { PMDA_PMID(0,1010), PM_TYPE_U32, PM_INDOM_NULL, PM_SEM_INSTANT, PMDA_PMUNITS(0,0,0,0,0,0) },
 /* ghosts.state */
     { PMDA_PMID(0,1011), PM_TYPE_U32, PM_INDOM_NULL, PM_SEM_INSTANT, PMDA_PMUNITS(0,0,0,0,0,0) },
-
+/* volatile.metric */
+    { PMDA_PMID(0,1013), PM_TYPE_U32, PM_INDOM_NULL, PM_SEM_INSTANT, PMDA_PMUNITS(0,0,0,0,0,0) },
 /* bigid */
     { PMDA_PMID(0,1023), PM_TYPE_32, PM_INDOM_NULL, PM_SEM_INSTANT, PMDA_PMUNITS(0,0,1,0,0,PM_COUNT_ONE) },
 
@@ -621,6 +624,8 @@ static char	*origin_ghosts[] = {
     "Roumania", "Jamaica"
 };
 
+static int volatile_control = 0;	/* 1 => volatile.metric appears */
+
 /* all domains supported in this PMDA - one entry each */
 static pmdaIndom indomtab[] = {
 #define COLOUR_INDOM	0
@@ -768,6 +773,7 @@ static struct {
     { "ghosts.origin", PMDA_PMID(0,1009) },
     { "ghosts.karma", PMDA_PMID(0,1010) },
     { "ghosts.state", PMDA_PMID(0,1011) },
+    { "volatile.metric", PMDA_PMID(0,1013) },
 };
 static int	numdyn = sizeof(dynamic_ones)/sizeof(dynamic_ones[0]);
 
@@ -1340,7 +1346,7 @@ init_tables(int dom)
 	    case PMDA_PMID(0,158):		/* proc.time */
 		dp->indom = indomtab[PROC_INDOM].it_indom;
 		break;
-	    case PMDA_PMID(0,1009):	/* ghosts.origin	*/
+	    case PMDA_PMID(0,1009):	/* ghosts.origin */
 	    case PMDA_PMID(0,1010):	/* ghosts.karma */
 	    case PMDA_PMID(0,1011):	/* ghosts.state */
 		dp->indom = indomtab[GHOST_INDOM].it_indom;
@@ -1530,7 +1536,7 @@ sample_pmid(const char *name, pmID *pmid, pmdaExt *pmda)
     for (p = name; *p != '.' && *p; p++)
 	;
     if (*p == '.') p++;
-    
+
     for (i = 0; i < numdyn; i++) {
 	if (strcmp(p, dynamic_ones[i].name) == 0) {
 	    /*
@@ -1540,6 +1546,16 @@ sample_pmid(const char *name, pmID *pmid, pmdaExt *pmda)
 	    if (visible_ghosts < 0 && pmID_cluster(dynamic_ones[i].pmid) == 0 &&
 		(pmID_item(dynamic_ones[i].pmid) == 1009 || pmID_item(dynamic_ones[i].pmid) == 1010 || pmID_item(dynamic_ones[i].pmid) == 1011))
 		continue;
+	    if (pmID_cluster(dynamic_ones[i].pmid) == 0 && pmID_item(dynamic_ones[i].pmid) == 1013) {
+
+		/*
+		 * volatile.metric is DYNAMIC when volatile_control == 0
+		 */
+		if (volatile_control == 0) {
+		    *pmid = PM_ID_NULL;
+		    return 0;
+		}
+	    }
 	    *pmid = dynamic_ones[i].pmid;
 	    return 0;
 	}
@@ -2742,56 +2758,60 @@ doit:
 			atom.ul = 0;
 			break;
 
-		    case 172:	/* sample.temperature.celsius */
+		    case 172:	/* temperature.celsius */
 			atom.f = temperature;
 			break;
 
-		    case 173:	/* sample.temperature.fahrenheit */
+		    case 173:	/* temperature.fahrenheit */
 			atom.f = 32 + 1.8 * temperature;
 			break;
 
-		    case 174:	/* sample.temperature.kelvin */
+		    case 174:	/* temperature.kelvin */
 			atom.f = temperature + 273.15;
 			break;
 
-		    case 175:	/* sample.voltage.volt */
+		    case 175:	/* voltage.volt */
 			atom.f = voltage;
 			break;
 
-		    case 176:	/* sample.voltage.millivolt */
+		    case 176:	/* voltage.millivolt */
 			atom.f = voltage * 1000;
 			break;
 
-		    case 177:	/* sample.voltage.microvolt */
+		    case 177:	/* voltage.microvolt */
 			atom.f = voltage * 1000000;
 			break;
 
-		    case 178:	/* sample.current.amp */
+		    case 178:	/* current.amp */
 			atom.f = current;
 			break;
 
-		    case 179:	/* sample.current.milliamp */
+		    case 179:	/* current.milliamp */
 			atom.f = current * 1000;
 			break;
 
-		    case 180:	/* sample.current.microamp */
+		    case 180:	/* current.microamp */
 			atom.f = current * 1000000;
 			break;
 
-		    case 181:	/* sample.power.kilowatt */
+		    case 181:	/* power.kilowatt */
 			atom.f = power / 1000;
 			break;
 
-		    case 182:	/* sample.power.watt */
+		    case 182:	/* power.watt */
 			atom.f = power;
 			break;
 
-		    case 183:	/* sample.power.milliwatt */
+		    case 183:	/* power.milliwatt */
 			atom.f = power * 1000;
 			break;
 
-		    case 184:	/* sample.power.microwatt */
+		    case 184:	/* power.microwatt */
 			atom.f = power * 1000000;
+			break;
+
+		    case 185:	/* volatile.control */
+			atom.l = volatile_control;
 			break;
 
 		    case 1000:	/* secret.bar */
@@ -2909,6 +2929,11 @@ doit:
 				break;
 			}
 			break;
+
+		    case 1013: /* volatile.metric */
+			atom.l = 123456;
+			break;
+
 		    case 1023: /* bigid */
 			atom.l = 4194303;
 			break;
@@ -3088,6 +3113,7 @@ sample_store(pmdaResult *result, pmdaExt *ep)
 	    case 169:	/* not_ready_msec */
 	    case 170:	/* updown.control.mode */
 	    case 171:	/* updown.control.reset */
+	    case 185:	/* volatile.control */
 	    case 1008:	/* ghosts.visible */
 		if (vsp->numval != 1 || vsp->valfmt != PM_VAL_INSITU)
 		    sts = PM_ERR_BADSTORE;
@@ -3132,19 +3158,19 @@ sample_store(pmdaResult *result, pmdaExt *ep)
 	    case 143:	/* negative.ctr.m_float */
 	    case 147:	/* negative.instant.m_float */
 	    case 151:	/* negative.discrete.m_float */
-	    case 172:	/* sample.temperature.celsius */
-	    case 173:	/* sample.temperature.fahrenheit */
-	    case 174:	/* sample.temperature.kelvin */
-	    case 175:	/* sample.voltage.volt */
-	    case 176:	/* sample.voltage.millivolt */
-	    case 177:	/* sample.voltage.microvolt */
-	    case 178:	/* sample.current.amp */
-	    case 179:	/* sample.current.milliamp */
-	    case 180:	/* sample.current.microamp */
-	    case 181:	/* sample.power.kilowatt */
-	    case 182:	/* sample.power.watt */
-	    case 183:	/* sample.power.milliwatt */
-	    case 184:	/* sample.power.microwatt */
+	    case 172:	/* temperature.celsius */
+	    case 173:	/* temperature.fahrenheit */
+	    case 174:	/* temperature.kelvin */
+	    case 175:	/* voltage.volt */
+	    case 176:	/* voltage.millivolt */
+	    case 177:	/* voltage.microvolt */
+	    case 178:	/* current.amp */
+	    case 179:	/* current.milliamp */
+	    case 180:	/* current.microamp */
+	    case 181:	/* power.kilowatt */
+	    case 182:	/* power.watt */
+	    case 183:	/* power.milliwatt */
+	    case 184:	/* power.microwatt */
 		if (vsp->numval != 1)
 		    sts = PM_ERR_BADSTORE;
 		/* accommodate both old and new encoding styles for floats */
@@ -3395,44 +3421,47 @@ sample_store(pmdaResult *result, pmdaExt *ep)
 		updown_max = 200;
 		updown_step = 10;
 		break;
-	    case 172:	/* sample.temperature.celsius */
+	    case 172:	/* temperature.celsius */
 		temperature = av.f;
 		break;
-	    case 173:	/* sample.temperature.fahrenheit */
+	    case 173:	/* temperature.fahrenheit */
 		temperature = (av.f - 32) / 1.8;
 		break;
-	    case 174:	/* sample.temperature.kelvin */
+	    case 174:	/* temperature.kelvin */
 		temperature = av.f - 273.15;
 		break;
-	    case 175:	/* sample.voltage.volt */
+	    case 175:	/* voltage.volt */
 		voltage = av.f;
 		break;
-	    case 176:	/* sample.voltage.millivolt */
+	    case 176:	/* voltage.millivolt */
 		voltage = av.f / 1000;
 		break;
-	    case 177:	/* sample.voltage.microvolt */
+	    case 177:	/* voltage.microvolt */
 		voltage = av.f / 1000000;
 		break;
-	    case 178:	/* sample.current.amp */
+	    case 178:	/* current.amp */
 		current = av.f;
 		break;
-	    case 179:	/* sample.current.milliamp */
+	    case 179:	/* current.milliamp */
 		current = av.f / 1000;
 		break;
-	    case 180:	/* sample.current.microamp */
+	    case 180:	/* current.microamp */
 		current = av.f / 1000000;
 		break;
-	    case 181:	/* sample.power.kilowatt */
+	    case 181:	/* power.kilowatt */
 		power = av.f * 1000;
 		break;
-	    case 182:	/* sample.power.watt */
+	    case 182:	/* power.watt */
 		power = av.f;
 		break;
-	    case 183:	/* sample.power.milliwatt */
+	    case 183:	/* power.milliwatt */
 		power = av.f / 1000;
 		break;
-	    case 184:	/* sample.power.microwatt */
+	    case 184:	/* power.microwatt */
 		power = av.f / 1000000;
+		break;
+	    case 185:	/* volatile.control */
+		volatile_control = av.l;
 		break;
 	    case 1008:	/* ghosts.visible */
 		visible_ghosts = av.l;

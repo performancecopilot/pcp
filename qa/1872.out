@@ -257,7 +257,7 @@ sample.long same as 'sample long': yes
 }
 == verify request - http://localhost:PORT/search/text?query=sample&highlight=name
 {
-    "total": 211,
+    "total": 213,
     "elapsed": XXX,
     "offset": 0,
     "limit": 10,

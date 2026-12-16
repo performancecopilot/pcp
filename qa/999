@@ -26,6 +26,8 @@ _filter()
 	-e '/^sample.*needprofile/d' \
 	-e '/^sample\.bad\./d' \
 	-e '/^sampledso\.bad\./d' \
+	-e '/^sample\.volatile\.metric:/d' \
+	-e '/^sampledso\.volatile\.metric:/d' \
 	-e '/^pipe\..*: Not Connected/d' \
 	-e '/^cgroup.groups: pmLookupName: Unknown metric name/d' \
 	-e '/^proc.id.container: No data available/d' \

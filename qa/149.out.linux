@@ -1,3 +1,4 @@
 QA output created by 149
 sample.noinst: bad numval (0)
 sample.bad.novalues: bad numval (0)
+pmLookupName(sample.volatile.metric): Unknown metric name

@@ -210,4 +210,5 @@ sample.power.kilowatt
 sample.power.watt
 sample.power.milliwatt
 sample.power.microwatt
+sample.volatile.control
 pmlc> 

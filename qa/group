@@ -2368,7 +2368,7 @@ suse
 1869 logutil pmlogger_daily local
 1870 guidellm2pcp python pmimport libpcp_import local
 1871 pmsearch local
-1872 pmsearch pmproxy help local pmjson
+1872 pmsearch pmproxy help local pmjson pmda.sample
 1874 pmseries pmproxy local pmjson
 1875 pmseries pmproxy libpcp_web local
 1876:retired pmcd secure local
@@ -2391,6 +2391,7 @@ suse
 1901 pmlogger local
 1902 help local
 1906 pmseries libpcp_web local
+1908 pmda.sample pminfo pmns libpcp local
 1912 pmie local
 1913 pmie local valgrind
 1914 atop local
@@ -2412,6 +2413,7 @@ suse
 1955 libpcp pmda pmda.pmcd local
 1956 pmda.linux pmcd local
 1957 libpcp local valgrind
+1959:reserved pmlogger pmcd pmda.mmv pmlogdump local
 1963 pmda.linux local
 1965 derive local
 1966 derive local valgrind

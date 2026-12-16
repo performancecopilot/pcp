@@ -68,7 +68,7 @@ len(metrics[]):3
   metric:no.such.metric2 metadata:3
   metric:pmcd.client.whoami metadata:10
 context #### metadata prefix=sample response code 200
-len(metrics[]):226
+len(metrics[]):228
   metric:sample.aggregate.hullo metadata:9
   metric:sample.aggregate.null metadata:9
   metric:sample.aggregate.write_me metadata:9
@@ -286,6 +286,8 @@ len(metrics[]):226
   metric:sample.updown.control.reset metadata:9
   metric:sample.updown.control.step metadata:9
   metric:sample.updown.obs metadata:9
+  metric:sample.volatile.control metadata:9
+  metric:sample.volatile.metric metadata:3
   metric:sample.voltage.microvolt metadata:9
   metric:sample.voltage.millivolt metadata:9
   metric:sample.voltage.volt metadata:9

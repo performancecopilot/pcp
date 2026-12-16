@@ -1,8 +1,10 @@
 QA output created by 1529
 
 fetch batch size 10
+sampledso.volatile.metric: pmLookupName: Unknown metric name
 
 fetch batch size 11
+sampledso.volatile.metric: pmLookupName: Unknown metric name
 ... more than 200 "Result size exceeded" errors
 
 interesting diagnostic lines ...

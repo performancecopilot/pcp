@@ -29,6 +29,7 @@ trap "rm -f $tmp.*; exit" 0 1 2 3 15
 #
 nosupport="pmFetch: Metric not supported"
 unknown="pmLookupDesc: Unknown or illegal metric identifier"
+noname="pmLookupName: Unknown metric name"
 unavailable="pmFetch: no value available"
 explicit="pmFetch: Explicit instance identifier(s) required"
 missing="pmFetch: Missing metric value(s)"
@@ -67,6 +68,7 @@ sample_filter()
 	-e "/sample\.secret: $unknown/d" \
 	-e "/sample\.event\.type: $unavailable/d" \
 	-e "/sample\.event\.param_.*: $unavailable/d" \
+	-e "/sample\.volatile\.metric: $noname/d" \
 	-e "/sampledso\.bad\.nosupport: $nosupport/d" \
 	-e "/sampledso\.bad\.unknown: $unknown/d" \
 	-e "/sampledso\.bad\.novalues: $unavailable/d" \
@@ -80,6 +82,7 @@ sample_filter()
 	-e "/sampledso\.secret: $unknown/d" \
 	-e "/sampledso\.event\.type: $unavailable/d" \
 	-e "/sampledso\.event\.param_.*: $unavailable/d" \
+	-e "/sampledso\.volatile\.metric: $noname/d" \
     # end
 }
 

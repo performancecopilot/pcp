@@ -279,6 +279,8 @@ pminfo -v -b 2000 2>&1 \
 | grep -E '(Unknown or illegal metric)|(Unknown metric name)' \
 | sed >$tmp.out \
     -e '/^sample.*\.bad\.unknown:/d' \
+    -e '/^sample\.volatile\.metric:/d' \
+    -e '/^sampledso\.volatile\.metric:/d' \
     -e '/^pmproxy\./d' \
     # end
 if [ -s $tmp.out ]

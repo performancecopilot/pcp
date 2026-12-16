@@ -370,6 +370,8 @@ PMID 29.0.183 sample.power.milliwatt: power in milliwatts
 
 PMID 29.0.184 sample.power.microwatt: power in microwatts
 
+PMID 29.0.185 sample.volatile.control: enable/disable sample.volatile.metric
+
 PMID 29.0.1000: dynamic sample.secret.bar metric
 
 PMID 29.0.1001: dynamic sample.secret.foo.one metric
@@ -395,5 +397,7 @@ PMID 29.0.1010: Karma measure for each ghost
 PMID 29.0.1011: Ghost states
 
 PMID 29.0.1012: Family day of month for birthday
+
+PMID 29.0.1013: optional dynamic metric
 
 PMID 29.0.1023 sample.bigid: a metric with item number bigger then 2^9
