@@ -56,6 +56,37 @@ src=$here/opentelemetry/samples/labelfiltering.txt
 #
 cp "$src" $tmp
 file="$tmp/`basename $src`"
+
+# QA: append a metric whose label value contains JSON metacharacters
+# (double quotes) - these used to be pasted into JSON without escaping,
+# making pmdaAddLabels(3) fail with EINVAL.
+$PCP_PYTHON_PROG - "$file" <<'EOF'
+import json
+import sys
+
+path = sys.argv[1]
+with open(path) as f:
+    document = json.load(f)
+metrics = document["resourceMetrics"][0]["scopeMetrics"][0]["metrics"]
+metrics.append({
+    "name": "quoting",
+    "unit": "1",
+    "description": "Label value containing JSON metacharacters",
+    "gauge": {
+        "dataPoints": [{
+            "asInt": 1,
+            "timeUnixNano": "1544712660300000000",
+            "attributes": [{
+                "key": "command_args",
+                "value": {"stringValue": "[\"/usr/local/bin/node\",\"/app/server.js\"]"},
+            }],
+        }],
+    },
+})
+with open(path, "w") as f:
+    json.dump(document, f)
+EOF
+
 urlbase=`basename $file .txt | tr .- _`
 echo 'file://'$file > $PCP_PMDAS_DIR/opentelemetry/config.d/$urlbase.url
 
@@ -95,6 +126,7 @@ echo; echo === URL configuration file contains
 sed -e "s|$tmp|QA_DIR|g" < $PCP_PMDAS_DIR/opentelemetry/config.d/$urlbase.url
 
 echo; echo === pminfo listing. Note some labels in the pminfo listing have been removed, see _filter
+labelerrs=`grep -c '__pmAddLabels failed' $PCP_LOG_DIR/pmcd/opentelemetry.log 2>/dev/null` || labelerrs=0
 names=`pminfo opentelemetry | grep -F -v opentelemetry.control | LC_COLLATE=POSIX sort` 2>$tmp.err
 if [ -z "$names" ]; then
     echo "FAILED - no opentelemetry metrics to show"
@@ -107,6 +139,13 @@ else
         cat $tmp.out
     fi
     cat $tmp.info $tmp.err | _filter
+fi
+
+newerrs=`grep -c '__pmAddLabels failed' $PCP_LOG_DIR/pmcd/opentelemetry.log 2>/dev/null` || newerrs=0
+if [ "$newerrs" -gt "$labelerrs" ]
+then
+    grep '__pmAddLabels failed' $PCP_LOG_DIR/pmcd/opentelemetry.log | tail -3
+    _fail "pmdaopentelemetry could not add labels built from the quoting metric"
 fi
 
 echo == Note: check $seq.full for details

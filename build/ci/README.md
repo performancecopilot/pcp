@@ -173,7 +173,49 @@ The [Signing self-test workflow](../../.github/workflows/sign-test.yml) runs
 the same scripts against a throwaway RPM and DEB whenever they, the release
 workflow or the signing container change.
 
-## Deleting old versions to save storage space
-We have limited space using the free packagecloud account option [1], so may need to respond to requests to free up used space from old builds.  This is done through the web interace.
+## Deleting old releases to save storage space
+
+We have limited space using the free Packagecloud account option
+[1], so old releases need to be removed before a new one is uploaded.
+This is done with the Packagecloud API from
+[`packagecloud-cleanup.py`](packagecloud-cleanup.py).  Export the same
+token the release workflow uses and start with a dry run, which prints
+the releases that would be kept and deleted, plus an estimate of the
+space that would be freed:
+
+```bash
+export PACKAGECLOUD_TOKEN=...   # token with write access to performancecopilot/pcp
+build/ci/packagecloud-cleanup.py
+```
+
+The default policy keeps the newest release and deletes every package
+belonging to older releases, across all distributions.  Releases are
+kept or removed as a whole, so packages for distributions that no
+longer receive builds are reclaimed as soon as a newer release exists.
+Add `--delete` to apply the plan:
+
+```bash
+build/ci/packagecloud-cleanup.py --delete
+```
+
+Useful options:
+
+| Option | Description |
+|--------|-------------|
+| `--keep N` | Number of newest releases to keep (default 1). |
+| `--keep-version V` | Never delete release `V` (repeatable, comma-separated). |
+| `--min-age-days N` | Never delete packages uploaded in the last `N` days. |
+| `--max-delete N` | Abort if the plan removes more than `N` packages (default 5000); `--force` overrides. |
+| `--no-sizes` | Skip the download size estimate. |
+| `--yes` | Do not prompt before deleting. |
+| `--packages-json FILE` | Replay a saved `packages.json` response (offline dry runs). |
+
+The Packagecloud API does not expose account storage usage, so the byte
+estimates come from `Content-Length` on the package download URLs and
+the dashboard at [1] remains the authoritative view of quota use.
+
+The cleanup is deliberately a manual, pre-release step: running it
+inside the release workflow would delete old packages even if the new
+release later failed to build.
 
 [1] https://packagecloud.io/performancecopilot/pcp
