@@ -1,0 +1,16 @@
+#!/bin/sh
+# PCP QA Test No. 1938
+# __pmDecodeValueSet() with a vlist that does not fit in the PDU
+#
+# Copyright (c) 2026 Dave Seddon.  All Rights Reserved.
+#
+
+seq=`basename $0`
+echo "QA output created by $seq"
+
+pdu_data=pdudata/decode-vlist-len
+grep_pattern=__pmDecodeValueSet
+
+# this is one of the generic pmcd PDU exerciser tests ...
+#
+. ./common.pmcd.pdu
