@@ -1,0 +1,75 @@
+#!/bin/sh
+# PCP QA Test No. 1959
+# pmlogger and dynamic metrics
+#
+# Copyright (c) 2026 Ken McDonell.  All Rights Reserved.
+#
+
+if [ $# -eq 0 ]
+then
+    seq=`basename $0`
+    echo "QA output created by $seq"
+else
+    # use $seq from caller, unless not set
+    [ -n "$seq" ] || seq=`basename $0`
+    echo "QA output created by `basename $0` $*"
+fi
+
+# get standard environment, filters and checks
+. ./common.product
+. ./common.filter
+. ./common.check
+
+_need_metric mmv.control.debug
+
+_cleanup()
+{
+    cd $here
+    $sudo rm -rf $PCP_TMP_DIR/mmv/foo $PCP_TMP_DIR/mmv/bar
+    $sudo rm -rf $tmp $tmp.*
+}
+
+status=0	# success is the default!
+trap "_cleanup; exit \$status" 0 1 2 3 15
+
+_filter()
+{
+    sed \
+	-e "s@$tmp@TMP@g" \
+	-e "s@/privateTMP@TMP@g" \
+    # end
+}
+
+$sudo rm -rf $PCP_TMP_DIR/mmv/foo $PCP_TMP_DIR/mmv/bar
+
+# start our own pmlogger
+#
+cat <<End-of-File >$tmp.pmlogger.config
+log mandatory on 1 sec {
+    # this one will expand to the default names
+    # ... should pick up foo and bar later
+    #
+    mmv
+}
+log mandatory on 500 msec {
+    # this one won't be there initially
+    #
+    mmv.bar
+}
+End-of-File
+
+# real QA test starts here
+sudo -u pcp src/mmv2_genstats -c 1 foo
+pminfo -m mmv
+pmlogger -c $tmp.pmlogger.config -Dfetch,appl9 -l $tmp.pmlogger.log $tmp &
+pmlogger_pid=$!
+sleep 3
+sudo -u pcp src/mmv2_genstats -c 2 bar
+pminfo -m mmv
+sleep 3
+
+pmlogdump $tmp mmv.foo mmv.bar
+cat $tmp.pmlogger.log
+
+# success, all done
+exit
