@@ -17,6 +17,7 @@
 
 #include <QApplication>
 #include <QFileIconProvider>
+#include <QFileInfo>
 
 class QedFileIconProvider : public QFileIconProvider
 {
