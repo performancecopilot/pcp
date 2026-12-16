@@ -192,3 +192,6 @@ nix build              # Build PCP package
 nix develop            # Development shell
 nix flake show         # List all packages and apps
 ```
+
+## Pull Requests
+Before creating or updating a pull request, read `.github/PULL_REQUEST_TEMPLATE.md` and follow its section structure and instructions.
