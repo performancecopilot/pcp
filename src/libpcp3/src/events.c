@@ -90,6 +90,8 @@ dump_parameter(FILE *f, pmEventParameter *epp)
     char	strbuf[20];
     char	*vbuf;
     int		numnames;
+    int		nbytes;
+    int		i;
     char	**names;
 
     if ((numnames = pmNameAll(epp->ep_pmid, &names)) > 0) {
@@ -130,11 +132,16 @@ dump_parameter(FILE *f, pmEventParameter *epp)
 	    break;
 	case PM_TYPE_AGGREGATE:
 	case PM_TYPE_AGGREGATE_STATIC:
-	    /* an empty aggregate (ep_len == PM_VAL_HDR_SIZE) has no word */
-	    if (epp->ep_len >= PM_VAL_HDR_SIZE + sizeof(__uint32_t))
+	    /* at most the first word, never beyond the payload */
+	    nbytes = epp->ep_len - PM_VAL_HDR_SIZE;
+	    if (nbytes >= (int)sizeof(__uint32_t))
 		fprintf(f, " = [%08x...]", ((__uint32_t *)vbuf)[0]);
-	    else
-		fprintf(f, " = []");
+	    else {
+		fprintf(f, " = [");
+		for (i = 0; i < nbytes; i++)
+		    fprintf(f, "%02x", (unsigned char)vbuf[i]);
+		fputc(']', f);
+	    }
 	    break;
 	case PM_TYPE_UNKNOWN:
 	    fprintf(f, " : unknown type");
