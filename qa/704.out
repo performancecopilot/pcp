@@ -10,7 +10,7 @@ MMV_STATS_DIR
 MMV_STATS_DIR/pytest
 Checking pmdammv queries
 
-mmv.pytest.bytes PMID: 70.42.7 [Example byte metric]
+mmv.pytest.bytes_a_simple_metric_with_an_identifier_longer_than_sixty_four_characters PMID: 70.42.7 [Example byte metric]
     Data Type: 64-bit unsigned int  InDom: PM_INDOM_NULL 0xffffffff
     Semantics: instant  Units: byte
 Help:
@@ -38,7 +38,7 @@ Help: <empty entry>
     inst [0 or "bird"] value NUMBER
     inst [1 or "tree"] value NUMBER
     inst [2 or "eggs"] value NUMBER
-    inst [3 or "frog"] value NUMBER
+    inst [3 or "frog_an_instance_identifier_that_is_longer_than_sixty_four_characters"] value NUMBER
 
 mmv.pytest.indom PMID: 70.42.3 []
     Data Type: 32-bit unsigned int  InDom: 70.86017 0x11815001
