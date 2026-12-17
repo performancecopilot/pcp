@@ -154,6 +154,14 @@ endif
 # Rebuild objects if "configure" changed.
 # Covers both OBJECTS (from CFILES) and any extra .o files listed in LDIRT
 # that are compiled via implicit rules but not part of CFILES (e.g. MYFILES).
+#
+# Guarded on TOPDIR: this file is also installed as the devel buildrules
+# ($(PCP_INC_DIR)/buildrules) where it is used by the installed testsuite
+# and by every installed PMDA source directory (/var/lib/pcp/pmdas/*).
+# In those environments TOPDIR is not defined and src/include/builddefs
+# does not exist, so the dependency must not be added there.
+#
+ifdef TOPDIR
 _REBUILD_ON_RECONFIGURE := $(OBJECTS) $(filter %.o,$(LDIRT))
 ifneq ($(strip $(_REBUILD_ON_RECONFIGURE)),)
 $(_REBUILD_ON_RECONFIGURE): $(TOPDIR)/src/include/builddefs
@@ -164,6 +172,7 @@ endif
 #
 ifdef PROJECT
 Makefile: $(TOPDIR)/src/include/builddefs
+endif
 endif
 
 $(_FORCE):
