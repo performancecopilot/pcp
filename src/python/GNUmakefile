@@ -20,8 +20,11 @@ CFILES = pmapi.c pmda.c pmgui.c pmi.c mmv.c
 LDIRDIRT = build dist pcp.egginfo pcp.egg-info
 LDIRT = build_python3 MANIFEST
 
-ifneq ($(strip $(CFLAGS_ABI) $(CFLAGS_SANITIZER)),)
+ifneq ($(CFLAGS_ABI),)
 ENV = CFLAGS="$(strip $(CFLAGS_ABI) $(CFLAGS_SANITIZER))"
+else ifneq ($(CFLAGS_SANITIZER),)
+# preserve any CFLAGS exported by the caller (e.g. rpmbuild optflags)
+ENV = CFLAGS="$$CFLAGS $(CFLAGS_SANITIZER)"
 else
 ENV = nothing=''
 endif

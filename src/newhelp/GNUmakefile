@@ -45,6 +45,8 @@ install:	default
 
 include $(BUILDRULES)
 
+newhelp.o:	search_sqlite.h
+
 newhelp$(EXECSUFFIX):	newhelp.o $(SEARCH_SQLITE) search_sqlite.h
 	$(CCF) -o $@ $(LDFLAGS) newhelp.o $(SEARCH_SQLITE) $(LDLIBS) $(LIB_FOR_SQLITE3)
 	$(LINKER_MAKERULE)

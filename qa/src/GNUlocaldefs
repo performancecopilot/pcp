@@ -1512,11 +1512,14 @@ multithread0:	multithread0.o
 	$(CCF) $(CDEFS) -o $@ $< $(LIB_FOR_PTHREADS) $(LDLIBS)
 	$(LINKER_MAKERULE)
 
+ifeq "$(TARGET_OS)" "darwin"
+# see comments in multithread1.c to explain this crock
+multithread1.o: CFLAGS += -Ddarwin_hack=1
+endif
 multithread1:	multithread1.o
 	rm -f $@
 ifeq "$(TARGET_OS)" "darwin"
-	@# see comments in multithread1.c to explain this crock
-	$(CCF) $(CDEFS) -Ddarwin_hack=1 -o $@ $< $(LIB_FOR_PTHREADS) -framework CoreFoundation $(LDLIBS)
+	$(CCF) $(CDEFS) -o $@ $< $(LIB_FOR_PTHREADS) -framework CoreFoundation $(LDLIBS)
 	$(LINKER_MAKERULE)
 else
 	$(CCF) $(CDEFS) -o $@ $< $(LIB_FOR_PTHREADS) $(LDLIBS)
@@ -1658,6 +1661,7 @@ qa_sem_msg_ctl.$(DSOSUFFIX):	qa_sem_msg_ctl.o
 
 ifeq "$(HAVE_CMOCKA)" "true"
 
+test_encodings.o test_hostspec.o: CFLAGS += $(CMOCKACFLAGS)
 test_encodings:	test_encodings.o
 	rm -f $@
 	$(CCF) $(CMOCKACFLAGS) $(CDEFS) -o $@ $^ $(LDLIBS) $(LIB_FOR_CMOCKA) -lpcp_pmda -lpcp_web -lpcp_mmv
