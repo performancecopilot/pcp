@@ -231,7 +231,11 @@ default default_pcp: \
 
 setup: libpcp.h default $(XTRATARGETS)
 
+# Rebuild objects when "configure" changed (source tree only: TOPDIR is
+# not defined in the installed testsuite, where builddefs doesn't exist)
+ifneq ($(TOPDIR),)
 $(OBJECTS): $(TOPDIR)/src/include/builddefs
+endif
 
 $(TARGETS):
 
@@ -252,7 +256,7 @@ arch:	$(SRCARCHPART)
 
 # --- do NOT need libpcp
 #
-whack-suse-libnuma.so:	whack-suse-libnuma.c $(TOPDIR)/src/include/builddefs
+whack-suse-libnuma.so:	whack-suse-libnuma.c $(if $(TOPDIR),$(TOPDIR)/src/include/builddefs)
 	$(CC) -shared -fPIC -o $@ $<
 
 statvfs:	statvfs.o
@@ -344,7 +348,7 @@ wrap_int:	wrap_int.o
 	rm -f $@
 	$(CCF) $(CDEFS) -o $@ $<
 
-fakeuname.$(DSOSUFFIX):	fakeuname.c $(TOPDIR)/src/include/builddefs
+fakeuname.$(DSOSUFFIX):	fakeuname.c $(if $(TOPDIR),$(TOPDIR)/src/include/builddefs)
 	$(CCF) -shared -o $@ $< $(LIB_FOR_DLOPEN)
 
 # --- need libpcp
@@ -1244,7 +1248,7 @@ api_abi_v2:	api_abi_v2.o
 # when $(LINKER_MAKERULE) expands to nothing (like everywhere except
 # macOS)
 #
-api_abi_compat:	api_abi.c libpcp.h $(TOPDIR)/src/include/builddefs
+api_abi_compat:	api_abi.c libpcp.h $(if $(TOPDIR),$(TOPDIR)/src/include/builddefs)
 	rm -f $@ 
 	`set -e; \
 	mv libpcp.h libpcp.h.save; \
