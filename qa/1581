@@ -127,7 +127,8 @@ _do_work()
 _do_work -h local: -t 123.456 -Z UTC
 # see OpenIndiana note in _do_work() to explain the ../archives here
 #
-_do_work -a ../archives/omnibus_v3 -z -S +2msec -O +3msec -t 0.1 -T 5sec
+# The start time ends in .403624, so the offset carries exactly one second.
+_do_work -a ../archives/omnibus_v3 -z -S +2msec -O +596376usec -t 0.1 -T 5sec
 
 # success, all done
 exit
