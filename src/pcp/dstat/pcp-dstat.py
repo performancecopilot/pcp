@@ -22,6 +22,10 @@
 # Common imports
 from collections import OrderedDict
 try:
+    import curses
+except ImportError:
+    curses = None
+try:
     import configparser as ConfigParser
 except ImportError:
     import ConfigParser
@@ -117,8 +121,9 @@ class DstatTerminal:
         try:
             termios.TIOCGWINSZ
         except:
+            if curses is None:
+                return
             try:
-                import curses # pylint: disable=import-outside-toplevel
                 curses.setupterm()
                 curses.tigetnum('lines')
                 curses.tigetnum('cols')
@@ -132,8 +137,10 @@ class DstatTerminal:
     def get_size(self):
         """Return the dynamic terminal geometry"""
         if not self.termsize[0]:
+            if curses is None:
+                self.termsize = 25, 80
+                return self.termsize
             try:
-                import curses # pylint: disable=import-outside-toplevel
                 if self.termsize[1] == 1:
                     s = struct.pack('HHHH', 0, 0, 0, 0)
                     x = fcntl.ioctl(sys.stdout.fileno(), termios.TIOCGWINSZ, s)
@@ -150,19 +157,37 @@ class DstatTerminal:
     def get_color(self):
         """Return whether the system can use colors or not"""
         if sys.stdout.isatty():
+            if curses is None:
+                sys.stderr.write('Color support is disabled as python-curses is not installed.')
+                return False
             try:
-                import curses # pylint: disable=import-outside-toplevel
                 curses.setupterm()
                 if curses.tigetnum('colors') < 0:
                     return False
-            except ImportError:
-                sys.stderr.write('Color support is disabled as python-curses is not installed.')
-                return False
             except:
                 sys.stderr.write('Color support is disabled as curses does not find terminal "%s".' % os.getenv('TERM'))
                 return False
             return True
         return False
+
+    def get_update(self):
+        """Return the terminal sequence for clearing the current line"""
+        if curses is None or not sys.stdout.isatty():
+            return ''
+        try:
+            curses.setupterm()
+            clearline = curses.tigetstr('el')
+            linestart = curses.tigetstr('hpa')
+            if not clearline or not linestart:
+                return ''
+            linestart = curses.tparm(linestart, 0)
+            controls = linestart + clearline
+            # The text stream cannot apply terminfo padding.
+            if not linestart or b'$<' in controls:
+                return ''
+            return controls.decode('ascii')
+        except Exception:
+            return ''
 
     @staticmethod
     def set_title(arguments, context):
@@ -558,14 +583,18 @@ class DstatTool(object):
         if self.color is None:
             self.color = self.term.get_color()
 
-        ### Empty ansi and theme databases when colors not in use
+        ### Disable text styling and select the terminal's refresh controls
         if not self.color:
+            controls = self.term.get_update()
+            if not controls:
+                self.update = False
             for key in list(COLOR.keys()):
                 COLOR[key] = ''
             for key in list(THEME.keys()):
                 THEME[key] = ''
             for key in list(ANSI.keys()):
                 ANSI[key] = ''
+            ANSI['clearline'] = controls
             THEME['colors_hi'] = (ANSI['default'],)
             THEME['colors_lo'] = (ANSI['default'],)
 
