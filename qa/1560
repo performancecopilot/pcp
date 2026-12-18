@@ -52,7 +52,7 @@ _filter()
 	-e "s@$tmp@TMP@g" \
     | case "$1"
     in
-	pdudata/result-event)
+	pdudata/result-event|pdudata/event-param-len)
 	    # need to skip __pmResult dump from -Dpdu but keep the
 	    # dump from myprintresult()
 	    #
