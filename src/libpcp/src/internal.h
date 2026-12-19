@@ -490,4 +490,10 @@ extern void __pmExtraUnitsStr(const pmUnits *, char *, size_t);
 extern const char *__pmParseExtraUnits(const char *, __pmUnits *);
 extern int __pmConvExtraScale(int, pmAtomValue *, const pmUnits *, const pmUnits *);
 
+/*
+ * hooks for __pmGetNameStatus ...
+ */
+extern int is_derived(const char *, pmID *);
+extern int is_derived_non_leaf(const char *);
+
 #endif /* _LIBPCP_INTERNAL_H */

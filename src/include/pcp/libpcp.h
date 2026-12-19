@@ -1638,6 +1638,21 @@ PCP_CALL extern void __pmDumpResult_v2(FILE *, const pmResult_v2 *);
 #define __pmFreeHighResResult __pmFreeResult
 #endif
 
+/*
+ * __pmGetNameStatus et al
+ */
+#define PM_NAME_DERIVED_BOUND	1
+#define PM_NAME_DERIVED_UNBOUND	2
+#define PM_NAME_DYNAMIC		3
+#define PM_NAME_LEAF		4
+#define PM_NAME_NONLEAF		5
+#define PM_NAME_DERIVED_NONLEAF	6
+#define PM_NAME_UNKNOWN		7
+
+PCP_CALL extern int __pmGetNameStatus(const char *, pmID *);
+PCP_CALL extern const char *__pmNameStatusStr(int);
+PCP_CALL extern char *__pmNameStatusStr_r(int , char *, int);
+
 #ifdef __cplusplus
 }
 #endif

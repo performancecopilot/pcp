@@ -5975,3 +5975,89 @@ derive_error(char *s)
 {
     parse_tree = NULL;
 }
+
+/*
+ * support for __pmNameStatus ...
+ *
+ * is_derived() returns 1 if name is a bound derived metric, 0 if name
+ *    is an unbound derived metric, else < 0 if name is not a derived
+ *    metric or error
+ * is_derived_non_leaf() returns 1 if name is the prefix of any derived
+ *    metric
+ */
+int
+is_derived(const char *name, pmID *pmid)
+{
+    __pmContext	*ctxp;
+    int		ctx;
+    ctl_t	*cp;
+    int		sts;
+
+    if ((ctx = pmWhichContext()) < 0)
+	return ctx;
+    ctxp = __pmHandleToPtr(ctx);
+    if (ctxp == NULL)
+	return PM_ERR_NOCONTEXT;
+    cp = (ctl_t *)ctxp->c_dm;
+    sts = -1;
+    if (cp != NULL) {
+	int	i;
+	for (i = 0; i < cp->nmetric; i++) {
+	    /*
+	     * skip global derived metrics masked by per-context derived
+	     * metrics with the same name and "free" entries
+	     */
+	    if ((cp->mlist[i].flags & DM_MASKED) || (cp->mlist[i].flags & DM_FREE))
+		continue;
+	    if (strcmp(name, cp->mlist[i].name) == 0) {
+		if ((cp->mlist[i].flags & DM_BIND) && cp->mlist[i].expr != NULL) {
+		    /* name match ... is this one is bound and without errors? */
+		    sts = 1;
+		}
+		else {
+		    /* name match ... is this one is unbound */
+		    sts = 0;
+		}
+		if (pmid != NULL)
+		    *pmid = cp->mlist[i].pmid;
+		break;
+	    }
+	}
+    }
+
+    PM_UNLOCK(ctxp->c_lock);
+    return sts;
+}
+
+int
+is_derived_non_leaf(const char *name)
+{
+    __pmContext	*ctxp;
+    int		ctx;
+    ctl_t	*cp;
+    int		sts;
+    int		namelen = strlen(name);
+
+    if ((ctx = pmWhichContext()) < 0)
+	return 0;
+    ctxp = __pmHandleToPtr(ctx);
+    if (ctxp == NULL)
+	return 0;
+    cp = (ctl_t *)ctxp->c_dm;
+    sts = 0;
+    if (cp != NULL) {
+	int	i;
+	for (i = 0; i < cp->nmetric; i++) {
+	    if ((cp->mlist[i].flags & DM_MASKED) || (cp->mlist[i].flags & DM_FREE))
+		continue;
+	    if (strncmp(name, cp->mlist[i].name, namelen) == 0 &&
+	        cp->mlist[i].name[namelen] == '.') {
+		sts = 1;
+		break;
+	    }
+	}
+    }
+
+    PM_UNLOCK(ctxp->c_lock);
+    return sts;
+}

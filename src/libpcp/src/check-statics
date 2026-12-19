@@ -620,6 +620,9 @@ throttle.o
     g_limit			# guarded by throttle_lock mutex
 deprecated.o
 strings.o
+namestatus.o
+    statusstr			# use __pmNameStatusStr_r if you're multithreading
+    statustab			# const struct {...} statustab[] = {...}
 ?win32.o
 				# skip statics in win32.c as we don't run this
 				# script for Windows builds
