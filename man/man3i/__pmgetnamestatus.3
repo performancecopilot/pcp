@@ -1,0 +1,191 @@
+'\" t
+.\"
+.\" Copyright (c) 2000-2004 Silicon Graphics, Inc.  All Rights Reserved.
+.\"
+.\" This program is free software; you can redistribute it and/or modify it
+.\" under the terms of the GNU General Public License as published by the
+.\" Free Software Foundation; either version 2 of the License, or (at your
+.\" option) any later version.
+.\"
+.\" This program is distributed in the hope that it will be useful, but
+.\" WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+.\" or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+.\" for more details.
+.\"
+.\"
+.TH PMGETNAMESTATUS 3 "2026-12-15" "Performance Co-Pilot"
+.SH NAME
+\f3__pmGetNameStatus\f1 \- determine the status of a name in the PMNS
+.SH "C SYNOPSIS"
+.ft 3
+.ad l
+.hy 0
+#include "pmapi.h"
+.br
+#include "libpcp.h"
+.sp
+int __pmGetNameStatus(char *\fIname\fP, pmID *\fIpmid\fP);
+.sp
+cc ... \-lpcp
+.hy
+.ad
+.ft 1
+.SH CAVEAT
+This documentation is intended for internal Performance Co-Pilot
+(PCP) developer use.
+.PP
+These interfaces are not part of the PCP APIs that are guaranteed to
+remain fixed across releases, and they may not work, or may provide
+different semantics at some point in the future.
+.SH DESCRIPTION
+.BR pmLookupName (3)
+provides the translation from the name of a metric
+in the Performance Metrics Name Space (PMNS),
+to an internal
+unique Performance Metric Identifier (PMID).
+But when that translation is not possible,
+.BR pmLookupName (3)
+returns a PMID of
+.B PM_ID_NULL
+with no explanation.
+.PP
+.B __pmGetNameStatus
+provides additional information about the metric identified by
+.I name
+in the caller's PMNS, which may be a private PMNS if
+.BR pmLoadASCIINameSpace (3)
+or
+.BR pmLoadNameSpace (3)
+have been called, else
+the local default PMNS for PMAPI contexts of type
+.BR PM_CONTEXT_LOCAL ,
+else the default PMNS on the host where
+.BR pmcd (1)
+is running for PMAPI contexts of type
+.BR PM_CONTEXT_HOST ,
+else the PMNS in the PCP archive for PMAPI contexts of type
+.BR PM_CONTEXT_ARCHIVE .
+In all cases the PMNS may be augmented for the caller
+by the addition of derived metrics, 
+defined by either implicit or explicit calls to
+\fBpmRegisterDerived\fP(3) (or the related routines).
+.PP
+.B __pmGetNameStatus
+returns a value less than 0
+suitable for decoding with
+.BR pmErrStr (3)
+in the case of a catastrophic error,
+else one of the following positive values:
+.TS
+box;
+lf(B) | lf(B)
+lf(B) | lxf(R).
+Return value	Condition
+_
+PM_NAME_DERIVED_BOUND	T{
+.ad l
+.hy 0
+\fIname\fP is a derived metric that has been
+subsequently bound in the current PMAPI context,
+so it has a PMID and assumes the status of other
+leaf-nodes in the PMNS.
+Derived metrics are defined by the PMAPI client and cannot
+collide with the names
+of other metrics in the PMNS, so \fBPM_NAME_DERIVED_BOUND\fP
+status is determined by checking data structures in the caller's
+address space without reference to the PMNS in the PMAPI context (if any).
+T}
+_
+PM_NAME_DERIVED_UNBOUND	T{
+.ad l
+.hy 0
+\fIname\fP is derived metric that
+has not yet been bound
+in the current PMAPI context.
+A derived metric may be unbound because there is no current PMAPI
+context or because binding failed, e.g. one of the operand metrics is
+unavailable or a metadata inconsistency was
+detected in the derived metric expression.
+T}
+_
+PM_NAME_DYNAMIC	T{
+.ad l
+.hy 0
+\fIname\fP is a dynamic metric that is a leaf node in the PMNS
+that may be the name of, or the prefix
+of, one or more metrics that are dynamically defined by an associated
+Performance Metrics Domain Agent (PMDA).
+When displayed the PMID is shown as N.*.* meaning that the PMDA identified
+by domain number N to \fBpmcd\fP(1) is responsible for dynamically
+expanding the PMNS at and below \fIname\fP.
+T}
+_
+PM_NAME_LEAF	T{
+.ad l
+.hy 0
+\fIname\fP is a regular leaf node in the PMNS with available metadata
+and values provided directly by a PMDA, so
+neither a derived metric nor a dynamic metric node.
+T}
+_
+PM_NAME_NONLEAF	T{
+.ad l
+.hy 0
+\fIname\fP is a non-leaf node in the PMNS, meaning other valid metrics in the
+PMNS may have names that are prefixed by \fIname\fB.\fR.
+T}
+_
+PM_NAME_DERIVED_NONLEAF	T{
+.ad l
+.hy 0
+\fIname\fP is not known in the PMNS, but is a non-leaf in the
+auxilliary namespace of derived meterics,
+meaning other derived metrics may
+have names that are prefixed by \fIname\fB.\fR.
+T}
+_
+PM_NAME_UNKNOWN	T{
+.ad l
+.hy 0
+\fIname\fP
+does not correspond to any real or derived metric in the PMNS.
+T}
+.TE
+.PP
+There is some ambiguity in the states, e.g. a dynamic node in the PMNS is also a leaf
+node, so the evaluation is in the order described above with the return value being the
+first one where the condition is satisfied.
+So, for example,
+.B PM_NAME_LEAF
+means
+.I name
+is not a dynamic node and not a derived metric.
+.PP
+If the PMID of
+.I metric
+is known in the PMNS this will be returned in
+.I *pmid
+unless
+.I pmid
+is NULL.
+For 
+.BR PM_NAME_NONLEAF ,
+.B PM_NAME_DERIVED_NONLEAF
+and
+.B PM_NAME_UNKNOWN
+there is no PMID and
+if
+.I pmid
+is not NULL the returned PMID is
+.BR PM_ID_NULL .
+.SH SEE ALSO
+.BR pmcd (1),
+.BR PMAPI (3),
+.BR __pmNameStatusStr (3),
+.BR pmErrStr (3),
+.BR pmLoadASCIINameSpace (3),
+.BR pmLoadNameSpace (3),
+.BR pmLookupName (3),
+.BR pmRegisterDerived (3)
+and
+.BR PMNS (5).
