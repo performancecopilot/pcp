@@ -62,7 +62,7 @@ pmtimespec*: OK
 ---
 > pmHighResResult ... numpmid: 1
 
-=== -a ../archives/omnibus_v3 -z -S +2msec -O +3msec -t 0.1 -T 5sec ===
+=== -a ../archives/omnibus_v3 -z -S +2msec -O +596376usec -t 0.1 -T 5sec ===
 --- PMAPI_VERSION_2 ---
 pmNewContext(2, ../archives/omnibus_v3) <::> returns 0
 pmGetArchiveEnd() <::> returns 0 end=16:51:04.732225623
@@ -90,12 +90,12 @@ Options structure dump:
     archives: ../archives/omnibus_v3
     start: 03/04/2022 16:50:55.403624
     finish: 03/04/2022 16:51:00.403624
-    origin: 03/04/2022 16:50:55.406624
+    origin: 03/04/2022 16:50:56.000000
     interval: 0.100000
     align_optarg: -
     start_optarg: +2msec
     finish_optarg: 5sec
-    origin_optarg: +3msec
+    origin_optarg: +596376usec
     guiport_optarg: -
     timezone: -
     samples: 0
