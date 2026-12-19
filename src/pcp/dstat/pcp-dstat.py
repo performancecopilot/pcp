@@ -840,7 +840,7 @@ class DstatTool(object):
         opts.pmSetLongOptionText('')
         opts.pmSetLongOption('all', 0, 'a', '', 'equals -cdngy (default)')
         opts.pmSetLongOption('full', 0, 'f', '', 'automatically expand -C, -G, -D, -I, -N and -S lists')
-        opts.pmSetLongOption('vmstat', 0, 'v', '', 'equals -pmgdsc -D total')
+        opts.pmSetLongOption('vmstat', 0, 'v', '', 'equals -pmgdyc')
         opts.pmSetLongOptionText('')
         opts.pmSetLongOption('bits', 0, '', '', 'force bits for values expressed in bytes')
         opts.pmSetLongOption('float', 0, '', '', 'force float values on screen')
