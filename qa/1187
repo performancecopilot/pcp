@@ -143,6 +143,48 @@ do
     awk -F, '/^[0-9][0-9]:/ { print $1 "," $2 }' "$timestamp_csv"
 done
 
+echo "Elapsed seconds between updates"
+# The archive covers just over three seconds from this origin.
+for delay in 1 2
+do
+    snooze_csv="$tmp.snooze.$delay.csv"
+    pcp -z --archive "$here/archives/pcp-dstat" --origin +0.1 \
+	dstat --epoch --snooze --load -o "$snooze_csv" "$delay" $((3 / delay)) \
+	>"$tmp.out" 2>"$tmp.err" || {
+	    cat "$tmp.err" >> "$seq_full"
+	    _fail "dstat --snooze failed for delay $delay"
+	}
+    awk -F'|' '/^[0-9]/ { sub(/ *$/, "", $2); print $1 "|" $2 }' "$tmp.out"
+    awk -F, '/^[0-9]/ { sub(/ *$/, "", $2); print $1 "," $2 }' "$snooze_csv"
+done
+
+# Use a mutable fetch timestamp to exercise intermediate updates, clock
+# reversal and half-millisecond ties on both sides of a second boundary.
+echo "Snooze sample timestamps"
+PCP_ARCHIVE="$here/archives/pcp-dstat" "$PCP_PYTHON_PROG" - "$PCP_BINADM_DIR/pcp-dstat" <<'PY' || _fail "snooze timestamps"
+import runpy
+import sys
+
+sys.argv = [sys.argv[1], '--snooze', '--load', '--nocolor', '2', '1']
+tool = runpy.run_path(sys.argv[0])['DstatTool'](sys.argv[1:])
+tool.update = True
+stamp = tool.pmfg_ts.value
+for step, sec, nsec in [(2, 10, 0), (1, 11, 2500000), (2, 12, 3500000),
+                        (2, 10, 999000000), (1, 12, 2500000), (2, 12, 998500000)]:
+    stamp.tv_sec, stamp.tv_nsec = sec, nsec
+    tool.update_snooze(step)
+    print(tool.format_snooze())
+tool.update = False
+
+# Round directly from nanoseconds at each precision, including a carry
+# into the next second and a value too wide even without decimals.
+plugin = tool.totlist[0]
+for ns in (9999999499999, 9999999500000, 10000125100000, 100000159000000,
+           1000000999000000, 99999999499000000, 99999999500000000):
+    tool.snooze_ns = ns
+    print(tool.showtime(plugin, stamp, plugin.width), tool.tshowcsv(plugin, stamp).strip())
+PY
+
 echo
 echo "Zero sample delay"
 pcp -z --archive "$here/archives/pcp-dstat" dstat --cpu 0 1
