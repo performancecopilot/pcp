@@ -98,6 +98,15 @@ def parse_created_at(value):
     return None
 
 
+def release_has_recent_upload(packages, cutoff):
+    """True if any package in a release was uploaded after the cutoff."""
+    for package in packages:
+        created = parse_created_at(package.get("created_at"))
+        if created is not None and created > cutoff:
+            return True
+    return False
+
+
 def retry_after(headers):
     value = headers.get("Retry-After") if headers else None
     try:
@@ -264,17 +273,15 @@ def build_plan(packages, keep, keep_versions, min_age_days, now=None):
         if index < keep:
             kept[release] = "newest"
             continue
-        victims = []
-        for package in by_release[release]:
-            created = parse_created_at(package.get("created_at"))
-            if min_age_days and created is not None and created > cutoff:
-                age_protected.append(package)
-            else:
-                victims.append(package)
-        if victims:
-            delete[release] = victims
-        else:
+        # Keep or delete a release as a whole, so a release's RPMs and DEBs
+        # never get split: one recently uploaded package protects every
+        # package in the release.
+        packages = by_release[release]
+        if min_age_days and release_has_recent_upload(packages, cutoff):
+            age_protected.extend(packages)
             kept[release] = "recently uploaded"
+        else:
+            delete[release] = packages
 
     if unknown:
         kept[None] = "unrecognised version"
@@ -336,10 +343,11 @@ def print_plan(plan, args, sizes):
           f"delete {plural(total_delete, 'package')} "
           f"({total_delete_size}, {plural(len(plan.delete), 'release')})")
     if plan.age_protected:
-        count = len(plan.age_protected)
-        verb = "is" if count == 1 else "are"
-        print(f"Note: {plural(count, 'package')} from old releases {verb} "
-              f"younger than {args.min_age_days} days and will be kept.")
+        recent = sum(1 for release, reason in plan.kept.items()
+                     if reason == "recently uploaded")
+        print(f"Note: {plural(recent, 'release')} "
+              f"({plural(len(plan.age_protected), 'package')}) uploaded within "
+              f"{args.min_age_days} days will be kept.")
 
 
 def apply_plan(client, plan, args):
@@ -449,8 +457,17 @@ def main():
 
     keep_versions = set()
     for value in args.keep_version:
-        keep_versions.update(part.strip() for part in value.split(",")
-                             if part.strip())
+        for part in value.split(","):
+            part = part.strip()
+            if not part:
+                continue
+            # --keep-version takes a release (7.2.2), not a package version
+            # such as the DEB form 7.2.2-1, which would silently match no
+            # release and leave that release eligible for deletion.
+            if release_of(part) != part:
+                parser.error(f"--keep-version {part} is not a release "
+                             "(expected a form like 7.2.2)")
+            keep_versions.add(part)
 
     token = args.token or os.environ.get("PACKAGECLOUD_TOKEN")
     if args.delete and not token:
