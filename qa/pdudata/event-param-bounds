@@ -1,0 +1,45 @@
+# PDU specifications, used by ../src/pdu-gadget to produce a
+# binary PDU stream for QA
+#
+# PDU_RESULT with event records, parameters after the first one
+# checked against what is left of the PDU
+
+# result: len type from timestamp[2] numpmid pmid numval
+#    valfmt (SPTR) inst <ptr> <type+len> nevrec timestamp[2] flags
+#    nparam pmid <type+len> pmid <type+len>
+# OK, 2 parameters
+? PDU_RESULT 42 45296 789000 1 pmid(sampledso.event.records) 1 2 0 11 typelen(EVENT.40) 1 45296 0 6 2 pmid(sampledso.event.param_string) typelen(STRING.4) pmid(sampledso.event.param_string) typelen(STRING.4)
+
+# result: len type from timestamp[2] numpmid pmid numval
+#    valfmt (SPTR) inst <ptr> <type+len> nevrec timestamp[2] flags
+#    nparam pmid <type+len>
+# BAD, #5 2 parameters but only the 1st is in the PDU
+? PDU_RESULT 42 45296 789000 1 pmid(sampledso.event.records) 1 2 0 11 typelen(EVENT.32) 1 45296 0 6 2 pmid(sampledso.event.param_string) typelen(STRING.4)
+
+# result: len type from timestamp[2] numpmid pmid numval
+#    valfmt (SPTR) inst <ptr> <type+len> nevrec timestamp[2] flags
+#    nparam pmid <type+len> pmid <type+len>
+# BAD, #6 2nd parameter ep_len 12, but its 8 bytes of value are not in
+# the PDU
+? PDU_RESULT 42 45296 789000 1 pmid(sampledso.event.records) 1 2 0 11 typelen(EVENT.40) 1 45296 0 6 2 pmid(sampledso.event.param_string) typelen(STRING.4) pmid(sampledso.event.param_string) typelen(STRING.12)
+
+# result: len type from timestamp[2] numpmid pmid numval
+#    valfmt (SPTR) inst <ptr> <type+len> nevrec timestamp[2] flags
+#    nparam pmid <type+len> pmid <type+len>
+# BAD, #7 2nd parameter is a U32 with ep_len 4, its value is not in
+# the PDU
+? PDU_RESULT 42 45296 789000 1 pmid(sampledso.event.records) 1 2 0 11 typelen(EVENT.40) 1 45296 0 6 2 pmid(sampledso.event.param_string) typelen(STRING.4) pmid(sampledso.event.param_u32) typelen(U32.4)
+
+# result: len type from timestamp[2] numpmid pmid numval
+#    valfmt (SPTR) inst <ptr> <type+len> nevrec timestamp[2] flags
+#    nparam pmid <type+len>
+# BAD, #7 only parameter is a U64 with ep_len 4, its value is not in
+# the PDU
+? PDU_RESULT 42 45296 789000 1 pmid(sampledso.event.records) 1 2 0 11 typelen(EVENT.32) 1 45296 0 6 1 pmid(sampledso.event.param_u64) typelen(U64.4)
+
+# result: len type from timestamp[2] numpmid pmid numval
+#    valfmt (SPTR) inst <ptr> <type+len> nevrec timestamp[4] flags
+#    nparam pmid <type+len>
+# BAD, #5 highres event record, 2 parameters but only the 1st is in
+# the PDU
+? PDU_RESULT 42 45296 789000 1 pmid(sampledso.event.highres_records) 1 2 0 11 typelen(HIGHRES_EVENT.40) 1 0 45296 0 0 6 2 pmid(sampledso.event.param_string) typelen(STRING.4)

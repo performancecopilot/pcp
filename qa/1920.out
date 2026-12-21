@@ -18,10 +18,11 @@ PASS: -7d result is approximately 7 days before now
 --- Positive relative offsets (regression) ---
 PASS: +30s from epoch yields tv_sec == 30
 PASS: 30s (no sign) from epoch yields tv_sec == 30
+PASS: +0.5s from 0.5s yields exactly 1s
 
 --- ISO-8601 with Z suffix (crash safety) ---
 INFO: __pmtimespecParse("2024-01-15T10:30:00Z") returned RETCODE
 PASS: 2024-01-15T10:30:00Z did not crash __pmtimespecParse
 PASS: "not-a-date" returns error from __pmtimespecParse
 
-=== Results: 14 passed, 0 failed ===
+=== Results: 15 passed, 0 failed ===

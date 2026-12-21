@@ -1,0 +1,52 @@
+#!/bin/sh
+# PCP QA Test No. 1950
+# Check that pcp-dstat --innodb-io reports operations per second.
+
+seq=`basename $0`
+echo "QA output created by $seq"
+
+. ./common.python
+
+test -x "$PCP_BINADM_DIR/pcp-dstat" || _notrun "pcp-dstat not installed"
+$python -c 'from pcp import pmi' 2>/dev/null || _notrun "Python pcp.pmi module not installed"
+
+status=1
+trap 'rm -f "$tmp".*; exit $status' 0 1 2 3 15
+
+# The InnoDB counters in archives/mysql-1 are constant. Give each counter
+# distinct increments so byte counts and swapped columns are detectable.
+$python - "$tmp.innodb" <<'PY' || exit 1
+import sys
+import cpmapi as api
+from pcp import pmi
+
+log = pmi.pmiLogImport(sys.argv[1])
+count = log.pmiUnits(0, 0, 1, 0, 0, api.PM_COUNT_ONE)
+octets = log.pmiUnits(1, 0, 0, api.PM_SPACE_BYTE, 0, 0)
+counters = [
+    ('read',    octets, (16384, 32768, 65536)),
+    ('reads',   count,  (10, 16, 32)),
+    ('writes',  count,  (20, 30, 34)),
+    ('written', octets, (32768, 65536, 81920)),
+    ('fsyncs',  count,  (30, 44, 52)),
+]
+prefix = 'mysql.status.innodb_data_'
+for name, units, _ in counters:
+    log.pmiAddMetric(prefix + name, api.PM_ID_NULL, api.PM_TYPE_U32,
+                     api.PM_INDOM_NULL, api.PM_SEM_COUNTER, units)
+for i in range(3):
+    for name, _, values in counters:
+        log.pmiPutValue(prefix + name, None, str(values[i]))
+    log.pmiWrite(1700000000 + 2 * i, 0)
+log.pmiEnd()
+PY
+
+# Check each two-second window independently in both output formats.
+for offset in 0 2
+do
+    pcp -z --archive "$tmp.innodb" --origin=+$offset dstat --innodb-io \
+        --nocolor --output "$tmp.$offset.csv" 2 1 || exit 1
+    sed -n '/^"rea","wri","syn"$/,$p' "$tmp.$offset.csv" || exit 1
+done
+status=0
+exit

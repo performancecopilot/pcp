@@ -1,5 +1,39 @@
 pcp-7.2.4 (21 December 2026)
-    - Work-in-progress, not yet released.
+    - PMDA additions, enhancements and bug fixes:
+	pmdalinux: add hinv.cpu.topology metrics for CPU package and core maps
+	pmdalinux: support offline and hotplug CPUs in topology metrics
+	pmdalinux: skip filesystems mounted below an autofs indirect map
+	pmdalinux: add missing help text for the new topology instance domain
+	pmdaopenmetrics: decode backslash escapes in label values
+	pmdaopenmetrics, pmdaopentelemetry: escape label values to ensure valid JSON labelsets
+    - Client tools and utilities:
+	pcp-dstat: reject a zero sampling delay
+	pcp-dstat: honor --noupdate regardless of --color option order
+	pcp-dstat: fall back to plain output without cursor support
+	pcp-dstat: preserve cursor controls and interrupts with colors disabled
+	pcp-dstat: fix millisecond formatting
+	pcp-dstat: fix read and write counters in --innodb-io
+	pcp-dstat: fix --vmstat description in help and man page
+	pmsignal: add an optional audit log of who sent which signal to whom
+    - Server-side utilities and log management scripts:
+	pmlogger: close control sockets when bind fails
+	pmproxy: fix memory leak and undefined behaviour issues found by ASAN and UBSAN
+    - libpcp, libpcp_pmda, libpcp_mmv, libpcp_web and language bindings:
+	libpcp: fix nanosecond carry for positive time offsets
+	libpcp: fix <logname>.<pid> link handling in pmOpenLog
+	libpcp: fix pmParseUnitsStr hang after an extra unit
+	libpcp: harden PDU decoding of value sets and event parameters
+	libpcp_web: fix series parse error caret for an empty query
+	python: fix metric units in the MMV bindings
+    - Build, infrastructure, containers and packaging updates:
+	build: fix Qt 6.12 compilation issues in libpcp_qed
+	build: fix parallel make races for vendored libvalkey and inih sources
+	build: fix macOS pmcd PMDA ABI detection with newer file(1) output
+	build: fix macOS Perl bundle build races and relinking
+	build: sign release artifacts with the PCP maintainers key
+	nix: fix man page installation and several darwin and aarch64 build failures
+	nix: update flake inputs
+	ci: add Ubuntu 22.04, 24.04 and 26.04 aarch64 builds
 
 pcp-7.2.3 (30 November 2026)
     - PMDA additions, enhancements and bug fixes:

@@ -47,5 +47,27 @@ echo "CSV timestamp checking" >> $seq_full
 cat $tmp.csv3 | tee -a $seq_full | grep 37m
 echo "CSV timestamp complete" | tee -a $seq_full
 
+# Count all writes, including the initial reading and any overwritten updates.
+_check_updates()
+{
+    echo "$*"
+    if ! DSTAT_TIMEFMT=DSTAT_SAMPLE "$DSTAT" --time --cpu --noheaders "$@" 2 1 >$tmp.out
+    then
+        echo "pcp-dstat failed"
+        return
+    fi
+    tee -a $seq_full <$tmp.out | $PCP_AWK_PROG '
+        /\033\[[0-9;]*3[0-7]m/ { color = 1 }
+        { writes += gsub(/DSTAT_SAMPLE/, "") }
+        END { print writes, "writes, color", color ? "on" : "off" }
+    '
+}
+
+echo
+_check_updates --color
+_check_updates --noupdate --color
+_check_updates --color --noupdate
+_check_updates --color --noupdate --color
+
 # success, all done
 exit

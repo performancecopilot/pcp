@@ -465,7 +465,7 @@ __pmtimespecConvert(
     /* positive offset interval */
     if (tmin->tm_wday == PLUS_OFFSET) {
 	tspec.tv_nsec += tmin->tm_yday;
-	if (tspec.tv_nsec > 1000000000) {
+	if (tspec.tv_nsec >= 1000000000) {
 	    tspec.tv_nsec -= 1000000000;
 	    tspec.tv_sec++;
 	}

@@ -20,7 +20,7 @@ do
     #	artifacts/build-debian11-container
     #	artifacts/build-ubuntu2204-container
 
-    dist=`echo $build | sed -e 's/^.*build-//' -e 's/-container.*$//' | awk '
+    dist=`echo $build | sed -e 's/^.*build-//' -e 's/-aarch64//' -e 's/-container.*$//' | awk '
 BEGIN {
     # map to any code names packagecloud expects
     dist["debian12"] = "debian/bookworm";
@@ -39,9 +39,15 @@ $1 ~ /^amazonlinux/ { match($1, /amazonlinux([1-9][0-9]*).*$/, m); printf "amazo
 '`
     [ -z "$dist" ] && continue
 
+    # Architecture-independent packages are already uploaded by the x86_64 build.
+    exclude_re='debug|tests|\.src\.'
+    case "$build" in
+	*-aarch64-*) exclude_re="$exclude_re|_all\.deb$|\.noarch\.rpm$" ;;
+    esac
+
     echo "Upload $dist packages"
     cd $here/$build
-    for file in `find . -name \*.rpm -o -name \*.deb | grep -Ev 'debug|tests|\.src\.'`
+    for file in `find . -name \*.rpm -o -name \*.deb | grep -Ev "$exclude_re"`
     do
 	echo package_cloud push $user/$repo/$dist/pcp $file
 	package_cloud push $user/$repo/$dist/pcp $file

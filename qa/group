@@ -2413,6 +2413,7 @@ suse
 1945 pmda.nvidia local valgrind
 1946 pmda.nvidia local
 1948 pmda.opentelemetry local python not_in_qa_farm
+1950 dstat python pcp libpcp_import local
 1955 libpcp pmda pmda.pmcd local
 1956 pmda.linux pmcd local
 1957 libpcp local valgrind
@@ -2451,6 +2452,7 @@ suse
 2007 atop pmimport local
 2008 libpcp labels local
 2009 pmda.proc local valgrind dbpmda
+2010 dstat python pcp local
 2100 pmproxy local security
 2101 pmda.sockets local security
 2102 pmlogmv local security

@@ -22,6 +22,10 @@
 # Common imports
 from collections import OrderedDict
 try:
+    import curses
+except ImportError:
+    curses = None
+try:
     import configparser as ConfigParser
 except ImportError:
     import ConfigParser
@@ -117,8 +121,9 @@ class DstatTerminal:
         try:
             termios.TIOCGWINSZ
         except:
+            if curses is None:
+                return
             try:
-                import curses # pylint: disable=import-outside-toplevel
                 curses.setupterm()
                 curses.tigetnum('lines')
                 curses.tigetnum('cols')
@@ -132,8 +137,10 @@ class DstatTerminal:
     def get_size(self):
         """Return the dynamic terminal geometry"""
         if not self.termsize[0]:
+            if curses is None:
+                self.termsize = 25, 80
+                return self.termsize
             try:
-                import curses # pylint: disable=import-outside-toplevel
                 if self.termsize[1] == 1:
                     s = struct.pack('HHHH', 0, 0, 0, 0)
                     x = fcntl.ioctl(sys.stdout.fileno(), termios.TIOCGWINSZ, s)
@@ -150,19 +157,37 @@ class DstatTerminal:
     def get_color(self):
         """Return whether the system can use colors or not"""
         if sys.stdout.isatty():
+            if curses is None:
+                sys.stderr.write('Color support is disabled as python-curses is not installed.')
+                return False
             try:
-                import curses # pylint: disable=import-outside-toplevel
                 curses.setupterm()
                 if curses.tigetnum('colors') < 0:
                     return False
-            except ImportError:
-                sys.stderr.write('Color support is disabled as python-curses is not installed.')
-                return False
             except:
                 sys.stderr.write('Color support is disabled as curses does not find terminal "%s".' % os.getenv('TERM'))
                 return False
             return True
         return False
+
+    def get_update(self):
+        """Return the terminal sequence for clearing the current line"""
+        if curses is None or not sys.stdout.isatty():
+            return ''
+        try:
+            curses.setupterm()
+            clearline = curses.tigetstr('el')
+            linestart = curses.tigetstr('hpa')
+            if not clearline or not linestart:
+                return ''
+            linestart = curses.tparm(linestart, 0)
+            controls = linestart + clearline
+            # The text stream cannot apply terminfo padding.
+            if not linestart or b'$<' in controls:
+                return ''
+            return controls.decode('ascii')
+        except Exception:
+            return ''
 
     @staticmethod
     def set_title(arguments, context):
@@ -498,6 +523,7 @@ class DstatTool(object):
         self.header = 1
         self.output = False
         self.update = True
+        self.noupdate = False
         self.pidfile = False
         self.float = False
         self.integer = False
@@ -558,14 +584,18 @@ class DstatTool(object):
         if self.color is None:
             self.color = self.term.get_color()
 
-        ### Empty ansi and theme databases when colors not in use
+        ### Disable text styling and select the terminal's refresh controls
         if not self.color:
+            controls = self.term.get_update()
+            if not controls:
+                self.update = False
             for key in list(COLOR.keys()):
                 COLOR[key] = ''
             for key in list(THEME.keys()):
                 THEME[key] = ''
             for key in list(ANSI.keys()):
                 ANSI[key] = ''
+            ANSI['clearline'] = controls
             THEME['colors_hi'] = (ANSI['default'],)
             THEME['colors_lo'] = (ANSI['default'],)
 
@@ -735,7 +765,9 @@ class DstatTool(object):
             try:
                 self.interval = pmapi.timespec.fromInterval(operands[0])
                 self.delay = float(self.interval)
-            except:
+                if self.delay <= 0:
+                    raise ValueError
+            except (pmapi.pmErr, ValueError):
                 sys.stderr.write("Invalid sample delay '%s'\n" % operands[0])
                 sys.exit(1)
         if len(operands) > 1:
@@ -810,7 +842,7 @@ class DstatTool(object):
         opts.pmSetLongOptionText('')
         opts.pmSetLongOption('all', 0, 'a', '', 'equals -cdngy (default)')
         opts.pmSetLongOption('full', 0, 'f', '', 'automatically expand -C, -G, -D, -I, -N and -S lists')
-        opts.pmSetLongOption('vmstat', 0, 'v', '', 'equals -pmgdsc -D total')
+        opts.pmSetLongOption('vmstat', 0, 'v', '', 'equals -pmgdyc')
         opts.pmSetLongOptionText('')
         opts.pmSetLongOption('bits', 0, '', '', 'force bits for values expressed in bytes')
         opts.pmSetLongOption('float', 0, '', '', 'force float values on screen')
@@ -953,7 +985,7 @@ class DstatTool(object):
             self.blackonwhite = True
         elif opt in ['color']:
             self.color = True
-            self.update = True
+            self.update = not self.noupdate
         elif opt in ['float']:
             self.float = True
         elif opt in ['integer']:
@@ -967,6 +999,7 @@ class DstatTool(object):
         elif opt in ['noheaders']:
             self.header = False
         elif opt in ['noupdate']:
+            self.noupdate = True
             self.update = False
         elif opt in ['nomissed']:
             self.nomissed = True
@@ -1201,7 +1234,7 @@ class DstatTool(object):
         elif plugin.name in ['times']:    # short-form formatted time
             value = stamp().strftime(TIMEMIN)
         if plugin.name in ['epoch-adv', 'time-adv']: # with milliseconds
-            value = value + '.' + str(stamp.value.tv_nsec * 1000000)[:3]
+            value += '.%03d' % (stamp.value.tv_nsec // 1000000)
         return value
 
     @staticmethod

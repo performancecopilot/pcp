@@ -1,5 +1,5 @@
 Name:    pcp
-Version: 7.2.3
+Version: 7.2.4
 Release: 1%{?dist}
 Summary: System-level performance monitoring and performance management
 License: GPL-2.0-or-later AND LGPL-2.1-or-later AND CC-BY-3.0
@@ -3604,6 +3604,5 @@ fi
 %files zeroconf -f pcp-zeroconf-files.rpm
 
 %changelog
-* Mon Nov 30 2026 Lauren Chilton <lchilton@redhat.com> - 7.2.3-1
+* Mon Dec 21 2026 Lauren Chilton <lchilton@redhat.com> - 7.2.4-1
 - Update to the latest upstream release
-- Fix pmdalinux NFS metric parsing on newer kernels (BZ #2580905)

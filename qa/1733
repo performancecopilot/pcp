@@ -113,7 +113,10 @@ mv $tmp.csv $tmp.csvterm1
 echo >>$seq_full
 cat $tmp.csvterm1 >>$seq_full
 echo "Silence is golden ..."
-diff $tmp.csvterm0 $tmp.csvterm1
+# The two CSV files can be created in different seconds.
+filter_info <"$tmp.csvterm0" >"$tmp.filtered0" || _fail "cannot filter first CSV"
+filter_info <"$tmp.csvterm1" >"$tmp.filtered1" || _fail "cannot filter second CSV"
+diff "$tmp.filtered0" "$tmp.filtered1" || status=1
 
 # success, all done
 exit

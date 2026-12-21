@@ -393,12 +393,13 @@ __pmEventArrayCheck(pmValueBlock * const vb, int highres, int pmid, int value, s
 	    nparams = 0;
 
 	base += size;
-	remaining = check - (base - (char *)vb);
 
 	for (p = 0; p < nparams; p++) {
 	    __uint32_t		*tp;	/* points to int holding vtype/vlen */
 	    pmEventParameter	*epp = (pmEventParameter *)base;
 
+	    /* what is left after the parameters before this one */
+	    remaining = check - (base - (char *)vb);
 	    if (sizeof(pmEventParameter) > remaining) {
 		if (pmDebugOptions.pdu)
 		    fprintf(stderr, "__pmEventArrayCheck #5: PM_ERR_IPC: pmid[%d] value[%d] record[%d] param[%d] event record past end of PDU buffer\n",
@@ -413,7 +414,8 @@ __pmEventArrayCheck(pmValueBlock * const vb, int highres, int pmid, int value, s
 	    size = epp->ep_len;
 	    *tp = htonl(*tp);	/* leave the buffer how we found it */
 
-	    if (sizeof(pmID) + size > remaining) {
+	    /* padded size, as base moves on by this much */
+	    if (sizeof(pmID) + PM_PDU_SIZE_BYTES(size) > remaining) {
 		if (pmDebugOptions.pdu)
 		    fprintf(stderr, "__pmEventArrayCheck #6: PM_ERR_IPC: pmid[%d] value[%d] record[%d] param[%d] event record past end of PDU buffer\n",
 			    pmid, value, r, p);
@@ -423,10 +425,11 @@ __pmEventArrayCheck(pmValueBlock * const vb, int highres, int pmid, int value, s
 	    base += sizeof(pmID) + PM_PDU_SIZE_BYTES(size);
 
 	    /*
-	     * final check for the types below, ep_len should be 4 or
-	     * 8, but a malformed PDU could have smaller ep_len values
-	     * and then unpacking these types risk going past the end
-	     * of the  PDU buffer
+	     * final check for the types below, the value should be 4
+	     * or 8 bytes after the pmID and the type/len word, but a
+	     * malformed PDU could have smaller ep_len values and then
+	     * unpacking these types risk going past the end of the PDU
+	     * buffer
 	     */
 	    size = 0;
 	    switch (type) {
@@ -441,7 +444,7 @@ __pmEventArrayCheck(pmValueBlock * const vb, int highres, int pmid, int value, s
 		    size = 8;	/* 64-bit types */
 		    break;
 	    }
-	    if (size > 0 && sizeof(pmID) + size > remaining) {
+	    if (size > 0 && sizeof(pmID) + PM_VAL_HDR_SIZE + size > remaining) {
 		if (pmDebugOptions.pdu)
 		    fprintf(stderr, "__pmEventArrayCheck #7: PM_ERR_IPC: pmid[%d] value[%d] record[%d] param[%d] event record past end of PDU buffer\n",
 			    pmid, value, r, p);

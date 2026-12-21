@@ -149,6 +149,15 @@ test_positive_offsets_still_work(struct timespec *now)
 	CHECK(0, "30s should parse successfully");
 	if (errmsg) free(errmsg);
     }
+
+    start.tv_nsec = 500000000;
+    if (__pmtimespecParse("+0.5s", &start, now, &result, &errmsg) == 0) {
+	CHECK(result.tv_sec == 1 && result.tv_nsec == 0,
+	      "+0.5s from 0.5s yields exactly 1s");
+    } else {
+	CHECK(0, "+0.5s should parse successfully");
+	if (errmsg) free(errmsg);
+    }
 }
 
 /*
