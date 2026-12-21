@@ -15,7 +15,8 @@ which pmchart >/dev/null 2>&1 || _notrun "pmchart not installed"
 #
 _filter()
 {
-    _filter_views \
+    _filter_qt \
+    | _filter_views \
     | sed -e '/QThreadStorage: entry [0-9] destroyed before end of thread /d'
 }
 

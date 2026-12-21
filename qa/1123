@@ -18,13 +18,6 @@ _cleanup()
     $sudo pmstore pmcd.control.timeout 5 >>$seq_full
 }
 
-_filter()
-{
-    sed \
-	-e '/QStandardPaths: XDG_RUNTIME_DIR not set, defaulting/d' \
-    # end
-}
-
 trap "_cleanup_qt; _cleanup; exit \$status" 0 1 2 3 15
 
 which pmchart >/dev/null 2>&1 || _notrun "pmchart not installed"
@@ -89,7 +82,7 @@ sed <$tmp.out \
     -e '/^Failed to plot metric "proc.psinfo.utime/d' \
     -e '/^host local::/d' \
     -e '/^Unknown or illegal instance identifier/d' \
-| _filter
+| _filter_qt
 
 echo
 echo "QA test ..."
@@ -113,13 +106,13 @@ cd `dirname $tmp`
 echo '-- first with . in $PATH ...'
 PATH=.:$PATH; export PATH
 pmchart -c `basename $tmp.sh` -C -C 2>&1 \
-| _filter
+| _filter_qt
 
 echo '-- now without . in $PATH, but ./ prefix for config arg ...'
 PATH=`echo "$PATH" | sed -e 's/^\.://' -e 's/:\.$//' -e 's/:\.:/:/g'`
 export PATH
 pmchart -c ./`basename $tmp.sh` -C -C 2>&1 \
-| _filter
+| _filter_qt
 
 # all done
 exit
