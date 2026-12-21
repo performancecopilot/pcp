@@ -192,6 +192,8 @@ The default policy keeps the newest release and deletes every package
 belonging to older releases, across all distributions.  Releases are
 kept or removed as a whole, so packages for distributions that no
 longer receive builds are reclaimed as soon as a newer release exists.
+The RPM form of a version (`7.2.3`) and the DEB form (`7.2.3-1`) are
+treated as the same release, so both are kept or deleted together.
 Add `--delete` to apply the plan:
 
 ```bash

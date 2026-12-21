@@ -40,11 +40,14 @@ PAGE_SIZE = 100
 DEFAULT_MAX_DELETE = 5000
 SIZE_WORKERS = 16
 
-# PCP release versions are simple dotted numbers (7.2.3).  Anything that does
-# not look like one is never deleted, since we cannot order it reliably.
-VERSION_RE = re.compile(r"^[0-9]+(\.[0-9]+)*$")
+# A PCP release is a dotted upstream version (7.2.3).  Packagecloud reports it
+# directly for RPMs, but for DEBs it keeps the packaging revision in the
+# version field too (7.2.3-1), so we strip an optional "-<revision>" suffix and
+# group both forms under the same release.  Anything that does not look like a
+# release is never deleted, since we cannot order it reliably.
+RELEASE_RE = re.compile(r"^([0-9]+(?:\.[0-9]+)*)(?:-.+)?$")
 
-Plan = namedtuple("Plan", "by_version ordered kept delete age_protected")
+Plan = namedtuple("Plan", "by_release ordered kept delete age_protected")
 
 
 class PackagecloudError(Exception):
@@ -53,10 +56,22 @@ class PackagecloudError(Exception):
         self.status = status
 
 
-def version_key(version):
+def release_of(version):
+    """Return the upstream release for a package version, or None.
+
+    Both the RPM form (7.2.3) and the DEB form (7.2.3-1) map to "7.2.3".
+    Versions that do not look like a release return None and are kept.
+    """
+    if not isinstance(version, str):
+        return None
+    match = RELEASE_RE.match(version)
+    return match.group(1) if match else None
+
+
+def version_key(release):
     """Natural sort key so 7.2.10 sorts after 7.2.9."""
     key = []
-    for part in re.split(r"([0-9]+)", version):
+    for part in re.split(r"([0-9]+)", release):
         if not part:
             continue
         if part.isdigit():
@@ -200,17 +215,17 @@ def package_size(package):
 
 
 def estimate_sizes(plan):
-    """Return {version: [size or None, ...]} for every package to be deleted."""
-    victims = [(version, package)
-               for version, packages in plan.delete.items()
+    """Return {release: [size or None, ...]} for every package to be deleted."""
+    victims = [(release, package)
+               for release, packages in plan.delete.items()
                for package in packages]
     sizes = {}
     if not victims:
         return sizes
     with ThreadPoolExecutor(max_workers=SIZE_WORKERS) as pool:
         results = pool.map(lambda victim: package_size(victim[1]), victims)
-        for (version, _), size in zip(victims, results):
-            sizes.setdefault(version, []).append(size)
+        for (release, _), size in zip(victims, results):
+            sizes.setdefault(release, []).append(size)
     return sizes
 
 
@@ -228,69 +243,67 @@ def build_plan(packages, keep, keep_versions, min_age_days, now=None):
     if now is None:
         now = datetime.now(timezone.utc)
 
-    by_version = {}
+    by_release = {}
     for package in packages:
-        by_version.setdefault(package.get("version"), []).append(package)
+        by_release.setdefault(release_of(package.get("version")), []).append(package)
 
-    recognized = [version for version in by_version
-                  if isinstance(version, str) and VERSION_RE.match(version)]
+    recognized = [release for release in by_release if release is not None]
     recognized.sort(key=version_key, reverse=True)
-    unknown = sorted((version for version in by_version
-                      if version not in recognized), key=lambda v: str(v))
-    ordered = recognized + unknown
+    unknown = None in by_release
+    ordered = recognized + ([None] if unknown else [])
 
     cutoff = now - timedelta(days=min_age_days)
     kept = {}
     delete = {}
     age_protected = []
 
-    for index, version in enumerate(recognized):
-        if version in keep_versions:
-            kept[version] = "protected"
+    for index, release in enumerate(recognized):
+        if release in keep_versions:
+            kept[release] = "protected"
             continue
         if index < keep:
-            kept[version] = "newest"
+            kept[release] = "newest"
             continue
         victims = []
-        for package in by_version[version]:
+        for package in by_release[release]:
             created = parse_created_at(package.get("created_at"))
             if min_age_days and created is not None and created > cutoff:
                 age_protected.append(package)
             else:
                 victims.append(package)
         if victims:
-            delete[version] = victims
+            delete[release] = victims
         else:
-            kept[version] = "recently uploaded"
+            kept[release] = "recently uploaded"
 
-    for version in unknown:
-        kept[version] = "unrecognised version"
+    if unknown:
+        kept[None] = "unrecognised version"
 
-    return Plan(by_version, ordered, kept, delete, age_protected)
+    return Plan(by_release, ordered, kept, delete, age_protected)
 
 
 def print_plan(plan, args, sizes):
-    package_count = sum(len(packages) for packages in plan.by_version.values())
+    package_count = sum(len(packages) for packages in plan.by_release.values())
     print(f"Repository: {args.user}/{args.repo}")
     print(f"Packages:   {package_count}")
     retention = f"keep newest {plural(args.keep, 'release')}"
     if plan.kept and any(reason == "protected" for reason in plan.kept.values()):
-        protected = sorted(version for version, reason in plan.kept.items()
+        protected = sorted(release for release, reason in plan.kept.items()
                            if reason == "protected")
         retention += ", protected: " + ", ".join(protected)
     print(f"Retention:  {retention}")
     print()
 
-    print(f"{'Version':<16} {'Packages':>8} {'Distros':>7} {'Size':>11}  Action")
+    print(f"{'Release':<16} {'Packages':>8} {'Distros':>7} {'Size':>11}  Action")
     total_delete = 0
-    for version in plan.ordered:
-        packages = plan.by_version[version]
+    for release in plan.ordered:
+        packages = plan.by_release[release]
         distributions = len({package.get("distro_version") for package in packages})
-        if version in plan.delete:
-            deleted = plan.delete[version]
+        if release in plan.delete:
+            deleted = plan.delete[release]
             total_delete += len(deleted)
             if sizes:
-                values = sizes.get(version, [])
+                values = sizes.get(release, [])
                 total = sum(value for value in values if value is not None)
                 known = sum(1 for value in values if value is not None)
                 size = human_size(total) if known else "?"
@@ -301,8 +314,8 @@ def print_plan(plan, args, sizes):
             action = "delete"
         else:
             size = ""
-            action = f"keep ({plan.kept.get(version, 'newest')})"
-        print(f"{display_version(version):<16} {len(packages):>8} "
+            action = f"keep ({plan.kept.get(release, 'newest')})"
+        print(f"{display_version(release):<16} {len(packages):>8} "
               f"{distributions:>7} {size:>11}  {action}")
 
     print()
@@ -346,9 +359,9 @@ def apply_plan(client, plan, args):
 
     deleted = 0
     failures = []
-    for version in sorted(plan.delete, key=version_key, reverse=True):
-        packages = plan.delete[version]
-        print(f"Deleting {version} ({plural(len(packages), 'package')}) ... ",
+    for release in sorted(plan.delete, key=version_key, reverse=True):
+        packages = plan.delete[release]
+        print(f"Deleting {release} ({plural(len(packages), 'package')}) ... ",
               end="", flush=True)
         ok = 0
         for package in packages:
@@ -403,8 +416,9 @@ def main():
                         help="number of newest releases to keep "
                              "(default: %(default)s)")
     parser.add_argument("--keep-version", action="append", default=[],
-                        metavar="VERSION",
-                        help="never delete VERSION (repeatable, comma-separated)")
+                        metavar="RELEASE",
+                        help="never delete RELEASE, e.g. 7.2.2 (repeatable, "
+                             "comma-separated)")
     parser.add_argument("--min-age-days", type=int, default=0, metavar="DAYS",
                         help="never delete packages uploaded in the last DAYS days")
     parser.add_argument("--max-delete", type=int, default=DEFAULT_MAX_DELETE,
@@ -464,9 +478,10 @@ def main():
         print(f"No packages found in {args.user}/{args.repo}.")
         return 0
 
-    known_versions = {package.get("version") for package in packages}
-    for version in sorted(keep_versions - known_versions):
-        print(f"warning: --keep-version {version} is not in the repository",
+    known_releases = {release_of(package.get("version")) for package in packages}
+    known_releases.discard(None)
+    for release in sorted(keep_versions - known_releases):
+        print(f"warning: --keep-version {release} is not in the repository",
               file=sys.stderr)
 
     plan = build_plan(packages, args.keep, keep_versions, args.min_age_days)
