@@ -771,25 +771,6 @@ DoPMNSNames(ClientInfo *cp, __pmPDU *pb)
 	goto done;
     }
 
-    if (numids == 2 && strcmp(namelist[1], "?status?") == 0) {
-	/*
-	 * special dynamic name status query request ...
-	 * - name is namelist[0]
-	 * - return it's PMID in idlist[0]
-	 * - return the __pmGetNameStatus result in the serial field
-	 *   of idlist[1]
-	 */
-	pmID	pmid;
-	sts = __pmGetNameStatus(namelist[0], &pmid);
-	if (sts > 0) {
-	    /* good we have all we need ... */
-	    idlist[0] = pmid;
-	    idlist[1] = pmID_build(0, 0, sts);
-	    numok = 2;
-	    goto reply;
-	}
-    }
-
     sts = pmLookupName(numids, (const char **)namelist, idlist);
     /*
      * even if this fails, or looks up fewer than numids, we have to
@@ -900,7 +881,6 @@ DoPMNSNames(ClientInfo *cp, __pmPDU *pb)
 	    numok--;
     }
 
-reply:
     pmcd_trace(TR_XMIT_PDU, cp->fd, PDU_PMNS_IDS, numok);
     if ((sts = __pmSendIDList(cp->fd, FROM_ANON, numids, idlist, numok)) < 0) {
 	pmcd_trace(TR_XMIT_ERR, cp->fd, PDU_PMNS_IDS, sts);
