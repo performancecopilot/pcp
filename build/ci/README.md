@@ -192,6 +192,8 @@ The default policy keeps the newest release and deletes every package
 belonging to older releases, across all distributions.  Releases are
 kept or removed as a whole, so packages for distributions that no
 longer receive builds are reclaimed as soon as a newer release exists.
+The RPM form of a version (`7.2.3`) and the DEB form (`7.2.3-1`) are
+treated as the same release, so both are kept or deleted together.
 Add `--delete` to apply the plan:
 
 ```bash
@@ -203,8 +205,8 @@ Useful options:
 | Option | Description |
 |--------|-------------|
 | `--keep N` | Number of newest releases to keep (default 1). |
-| `--keep-version V` | Never delete release `V` (repeatable, comma-separated). |
-| `--min-age-days N` | Never delete packages uploaded in the last `N` days. |
+| `--keep-version V` | Never delete release `V`, e.g. `7.2.2` (repeatable, comma-separated). |
+| `--min-age-days N` | Keep a whole release if any of its packages was uploaded in the last `N` days. |
 | `--max-delete N` | Abort if the plan removes more than `N` packages (default 5000); `--force` overrides. |
 | `--no-sizes` | Skip the download size estimate. |
 | `--yes` | Do not prompt before deleting. |
