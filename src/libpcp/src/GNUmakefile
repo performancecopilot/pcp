@@ -42,7 +42,6 @@ CFILES = connect.c context.c desc.c err.c fetch.c fetchgroup.c result.c \
 	io.c io_stdio.c exec.c sha256.c strings.c extraunits.c \
 	shellprobe.c subnetprobe.c deprecated.c equivindom.c \
 	e_loglabel.c e_index.c e_indom.c e_labels.c throttle.c \
-	namestatus.c \
 	$(JSONSL_CFILES)
 HFILES = derive.h internal.h compiler.h pmdbg.h sha256.h sort_r.h \
 	subnetprobe.h shellprobe.h \
