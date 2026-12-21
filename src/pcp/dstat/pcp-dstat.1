@@ -76,6 +76,9 @@ The
 is the delay in seconds between each update, and the
 .I count
 is the number of updates to display before exiting.
+The
+.I delay
+must be greater than zero.
 The default
 .I delay
 is 1 second and
@@ -391,7 +394,7 @@ show process that will be killed by the out-of-memory (OOM) killer the first
 expand \fB\-C\fR, \fB\-D\fR, \fB\-I\fR, \fB\-N\fR and \fB\-S\fR discovery lists
 .TP
 \fB\-v\fR, \fB\-\-vmstat\fR
-equals \fB\-pmgdsc \-D\fR \fItotal\fR
+equals \fB\-pmgdyc\fR
 .TP
 \fB\-\-bits\fR
 force bits for values expressed in bytes
@@ -694,5 +697,5 @@ and
 .\" +ok+ zil {from --zfs-zil}
 .\" +ok+ dnyc {from command line options}
 .\" +ok+ tcndylp {from command line options}
-.\" +ok+ pmgdsc {from command line options}
+.\" +ok+ pmgdyc {from command line options}
 .\" +ok+ cdngy {from command line options}

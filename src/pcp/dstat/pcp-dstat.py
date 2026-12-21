@@ -765,7 +765,9 @@ class DstatTool(object):
             try:
                 self.interval = pmapi.timespec.fromInterval(operands[0])
                 self.delay = float(self.interval)
-            except:
+                if self.delay <= 0:
+                    raise ValueError
+            except (pmapi.pmErr, ValueError):
                 sys.stderr.write("Invalid sample delay '%s'\n" % operands[0])
                 sys.exit(1)
         if len(operands) > 1:
@@ -840,7 +842,7 @@ class DstatTool(object):
         opts.pmSetLongOptionText('')
         opts.pmSetLongOption('all', 0, 'a', '', 'equals -cdngy (default)')
         opts.pmSetLongOption('full', 0, 'f', '', 'automatically expand -C, -G, -D, -I, -N and -S lists')
-        opts.pmSetLongOption('vmstat', 0, 'v', '', 'equals -pmgdsc -D total')
+        opts.pmSetLongOption('vmstat', 0, 'v', '', 'equals -pmgdyc')
         opts.pmSetLongOptionText('')
         opts.pmSetLongOption('bits', 0, '', '', 'force bits for values expressed in bytes')
         opts.pmSetLongOption('float', 0, '', '', 'force float values on screen')
