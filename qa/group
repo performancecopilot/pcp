@@ -2357,6 +2357,8 @@ suse
 1848 libpcp local valgrind
 1849 libpcp local
 1850 pmseries libpcp_web local
+1851:reserved pmns libpcp local
+1852:reserved pmns libpcp local valgrind
 1853 pmda.bpf local
 1854 pmlogger pmimport local
 1855 pmda.rabbitmq local
