@@ -2311,7 +2311,9 @@ suse
 1749 pmda.linux local
 1750 pmda.linux local valgrind
 1751 pmda.linux local
+1752 pmlc local
 1753 fetch valgrind local
+1754 pmlc local valgrind
 1763 pmlogctl local pmlogger_check
 1768 pmfind local
 1769 pmda.linux local

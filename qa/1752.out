@@ -1,0 +1,17 @@
+QA output created by 1752
+Connected to primary pmlogger at local:
+sample.long.one
+    adv  off nl             
+
+Warning: skipping unavailable metric "sample.volatile.metric": Unknown metric name
+Warning [<stdin>, line 2]
+Problem with lookup for metric "sample.volatile.metric" ...
+Logging statement ignored due to error(s)
+Warning: skipping unavailable metric "sample.volatile.metric": Unknown metric name
+Warning [<stdin>, line 3]
+Problem with lookup for metric "sample.volatile.metric" ...
+Logging statement ignored due to error(s)
+Warning: skipping unavailable metric "sample.volatile.metric": Unknown metric name
+sample.long.one
+    adv  off nl             
+
