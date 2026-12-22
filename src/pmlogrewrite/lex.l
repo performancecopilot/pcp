@@ -257,8 +257,6 @@ duptextstr(char *s, int strip_quotes)
 			    return TOK_COUNT_NAME;
 			}
 
-<extra>[A-Z][A-Z_]*	{ yylval.str = dupstr(yytext, 0); BEGIN(units); return TOK_MACRO; }
-
 \"[^\"\n][^\"\n]*\"	{ yylval.str = dupstr(yytext, 1); return TOK_STRING; }
 \"(\\\"|[^\"])+\"	{ yylval.str = duptextstr(yytext, 1); return TOK_TEXT_STRING; }
 \/[^/\n][^/\n]*\/	{ yylval.str = dupstr(yytext, 1); return TOK_PATTERN; }
