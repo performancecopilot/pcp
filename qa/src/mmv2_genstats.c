@@ -87,7 +87,7 @@ static inline int indom_count() { return sizeof(indoms)/sizeof(indoms[0]); }
 static inline int metric_count() { return sizeof(metrics)/sizeof(metrics[0]); }
 
 static pmLongOptions longopts[] = {
-    { "", 1, 'c', "CLUSTER", "PMID cluster [default 0]" },
+    { "", 1, 'c', "CLUSTER", "PMID cluster [default 1]" },
     PMOPT_DEBUG,	/* -D */
     PMOPT_HELP,		/* -? */
     PMAPI_OPTIONS_END

@@ -28,10 +28,10 @@ _cleanup()
     cd $here
     if ! $done_cleanup
     then
+	$sudo rm -rf $PCP_TMP_DIR/mmv/foo $PCP_TMP_DIR/mmv/bar
 	_restore_pmda_mmv
 	done_cleanup=true
     fi
-    $sudo rm -rf $PCP_TMP_DIR/mmv/foo $PCP_TMP_DIR/mmv/bar
     $sudo rm -rf $tmp $tmp.*
 }
 
@@ -47,6 +47,7 @@ _filter()
 }
 
 _prepare_pmda_mmv
+$sudo rm -rf $PCP_TMP_DIR/mmv/foo $PCP_TMP_DIR/mmv/bar
 
 # start our own pmlogger
 #

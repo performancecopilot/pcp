@@ -302,7 +302,7 @@ fi
 
 # test for-some-thing || _notrun No support for some-thing
 
-_done_cleanup=false
+done_cleanup=false
 _cleanup()
 {
     cd \$here
