@@ -272,9 +272,7 @@ addmetric(const char *name)
 
     /* Cast const away as pmLookUpName should not modify name */
     if ((sts = pmLookupName(1, &name, &pmid)) < 0) {
-	/* silently skip names that don't have a PMID */
-	if (sts != PM_ERR_NAME)
-	    metric_cnt = sts;
+	metric_cnt = sts;
 	return;
     }
 

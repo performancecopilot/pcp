@@ -46,12 +46,12 @@ sampledso.volatile.metric PMID: 30.0.1013
 === pminfo -b 1
 
 --- sample initial state
-sample.volatile.metric: pmLookupName: Unknown metric name
 
 sample.volatile.control PMID: 29.0.185
     Data Type: 32-bit unsigned int  InDom: PM_INDOM_NULL 0xffffffff
     Semantics: instant  Units: none
     value 0
+sample.volatile.metric: pmLookupName: Unknown metric name
 
 --- sample dynamic metric enabled 
 
@@ -66,12 +66,12 @@ sample.volatile.metric PMID: 29.0.1013
     value 123456
 
 --- sampledso initial state
-sampledso.volatile.metric: pmLookupName: Unknown metric name
 
 sampledso.volatile.control PMID: 30.0.185
     Data Type: 32-bit unsigned int  InDom: PM_INDOM_NULL 0xffffffff
     Semantics: instant  Units: none
     value 0
+sampledso.volatile.metric: pmLookupName: Unknown metric name
 
 --- sampledso dynamic metric enabled 
 

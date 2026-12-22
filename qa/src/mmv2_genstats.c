@@ -87,13 +87,14 @@ static inline int indom_count() { return sizeof(indoms)/sizeof(indoms[0]); }
 static inline int metric_count() { return sizeof(metrics)/sizeof(metrics[0]); }
 
 static pmLongOptions longopts[] = {
-    { NULL, 1, 'c', "CLUSTER", "PMID cluster [default 0]" },
+    { "", 1, 'c', "CLUSTER", "PMID cluster [default 0]" },
     PMOPT_DEBUG,	/* -D */
+    PMOPT_HELP,		/* -? */
     PMAPI_OPTIONS_END
 };
 
 static pmOptions opts = {
-    .short_options = "c:D:",
+    .short_options = "c:D:?",
     .long_options = longopts,
     .short_usage = "[options] [[file] sleep]",
 };
@@ -127,6 +128,11 @@ main(int argc, char *argv[])
     if (opts.flags & PM_OPTFLAG_EXIT) {
 	pmUsageMessage(&opts);
 	return 0;
+    }
+
+    if (opts.errors) {
+	pmUsageMessage(&opts);
+	exit(EXIT_FAILURE);
     }
 
     if (opts.optind < argc) {

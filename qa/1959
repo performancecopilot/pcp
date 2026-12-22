@@ -22,9 +22,15 @@ fi
 
 _need_metric mmv.control.debug
 
+done_cleanup=false
 _cleanup()
 {
     cd $here
+    if ! $done_cleanup
+    then
+	_restore_pmda_mmv
+	done_cleanup=true
+    fi
     $sudo rm -rf $PCP_TMP_DIR/mmv/foo $PCP_TMP_DIR/mmv/bar
     $sudo rm -rf $tmp $tmp.*
 }
@@ -40,7 +46,7 @@ _filter()
     # end
 }
 
-$sudo rm -rf $PCP_TMP_DIR/mmv/foo $PCP_TMP_DIR/mmv/bar
+_prepare_pmda_mmv
 
 # start our own pmlogger
 #
@@ -59,14 +65,16 @@ log mandatory on 500 msec {
 End-of-File
 
 # real QA test starts here
-sudo -u pcp src/mmv2_genstats -c 1 foo
+sudo -u "$PCP_USER" src/mmv2_genstats -c 1 foo
 pminfo -m mmv
-pmlogger -c $tmp.pmlogger.config -Dfetch,appl9 -l $tmp.pmlogger.log $tmp &
+pmlogger -T 10 -c $tmp.pmlogger.config -Dfetch,appl9 -l $tmp.pmlogger.log $tmp &
 pmlogger_pid=$!
 sleep 3
-sudo -u pcp src/mmv2_genstats -c 2 bar
+sudo -u "$PCP_USER" src/mmv2_genstats -c 2 bar
 pminfo -m mmv
 sleep 3
+
+wait
 
 pmlogdump $tmp mmv.foo mmv.bar
 cat $tmp.pmlogger.log
