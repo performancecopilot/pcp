@@ -221,7 +221,7 @@ metricspec	: NAME
 			 * news is visible to other routines
 			 */
 			metric_cnt = sts;
-		    else if (metric_cnt < 0) /* addmetric failed */
+		    else if (metric_cnt <= 0) /* addmetric failed */
 			sts = metric_cnt;
 
 		    if (sts < 0 || metric_cnt == 0) {
