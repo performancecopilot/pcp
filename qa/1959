@@ -53,15 +53,21 @@ $sudo rm -rf $PCP_TMP_DIR/mmv/foo $PCP_TMP_DIR/mmv/bar
 #
 cat <<End-of-File >$tmp.pmlogger.config
 log mandatory on 1 sec {
+    sample.long.ten
     # this one will expand to the default names
     # ... should pick up foo and bar later
     #
     mmv
 }
 log mandatory on 500 msec {
+    sample.long.hundred
     # this one won't be there initially
     #
     mmv.bar
+}
+log mandatory on 2 sec {
+    sample.long.ten
+    sample.long.hundred
 }
 End-of-File
 
@@ -77,8 +83,35 @@ sleep 3
 
 wait
 
-pmlogdump $tmp mmv.foo mmv.bar
-cat $tmp.pmlogger.log
+( cat $tmp.pmlogger.log; echo ) >>$seq_full
+pmlogdump $tmp mmv.foo mmv.bar 2>&1 | tee $seq_full >$tmp.dump
+
+cat <<End-of-File | while read m1 m2
+mmv.foo mmv.bar
+sample.long.ten mmv.bar 
+sample.long.hundred mmv.bar
+End-of-File
+do
+    echo "Looking for $m1 and $m2 in same pmResult ..."
+    $PCP_AWK_PROG <$tmp.dump '
+BEGIN				{
+	matched = 0
+	m1 = "'"$m1"'"
+	m1_len = length(m1)
+	m2 = "'"$m2"'"
+	m2_len = length(m2)
+}
+NF == 3 && $3 == "metrics"	{
+	if (m1_cnt > 0 && m2_cnt > 0) matched++
+	m1_cnt = m2_cnt = 0
+	next
+}
+NF == 2 && m1 == substr($2, 2, m1_len)	{ m1_cnt++ }
+NF == 2 && m2 == substr($2, 2, m2_len)	{ m2_cnt++ }
+END	{ print matched }'
+
+done
+
 
 # success, all done
-exit
+    exit
