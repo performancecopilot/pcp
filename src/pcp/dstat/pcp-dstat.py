@@ -54,6 +54,7 @@ def py3round(number, ndigits=None):
 
 TIMEFMT = os.getenv('DSTAT_TIMEFMT') or '%d-%m %H:%M:%S'
 TIMEMIN = '%H:%M:%S'
+NSEC_PER_SEC = 1000000000
 
 NOUNITS = pmapi.pmUnits()
 
@@ -1231,9 +1232,9 @@ class DstatTool(object):
         "Return the elapsed nanoseconds between two sample timestamps"
         s = timestamp.tv_sec - prev_timestamp.tv_sec
         n = timestamp.tv_nsec - prev_timestamp.tv_nsec
-        return s * 1000000000 + n
+        return s * NSEC_PER_SEC + n
 
-    def update_snooze(self, current_step):
+    def update_snooze(self, update):
         "Measure each update from the previous completed interval"
         if 'snooze' not in self.plugins:
             return
@@ -1241,9 +1242,15 @@ class DstatTool(object):
         self.snooze_ns = None
         if self.prev_timestamp is not None:
             self.snooze_ns = self.timestamp_delta(stamp, self.prev_timestamp)
-        if not self.update or current_step == self.delay or self.prev_timestamp is None:
-            # The fetch group overwrites the same timespec on every fetch.
-            self.prev_timestamp = pmapi.timespec(stamp.tv_sec, stamp.tv_nsec)
+        if self.update and self.prev_timestamp is not None:
+            # Live updates run once a second. Advance on the first tick
+            # at or after each deadline, even for fractional delays.
+            interval_ns = self.interval.tv_sec * NSEC_PER_SEC + self.interval.tv_nsec
+            elapsed_ns = round(update * NSEC_PER_SEC)
+            if elapsed_ns % interval_ns >= NSEC_PER_SEC:
+                return
+        # The fetch group overwrites the same timespec on every fetch.
+        self.prev_timestamp = pmapi.timespec(stamp.tv_sec, stamp.tv_nsec)
 
     def format_snooze(self, width=None):
         "Fit elapsed seconds to the column, keeping milliseconds for CSV"
@@ -1253,7 +1260,7 @@ class DstatTool(object):
         # Round from the original nanoseconds to avoid double rounding.
         for precision in range(3, -1, -1):
             rounded = round(self.snooze_ns, precision - 9)
-            seconds, nanos = divmod(rounded, 1000000000)
+            seconds, nanos = divmod(rounded, NSEC_PER_SEC)
             value = str(seconds)
             if precision:
                 value += ('.%09d' % nanos)[:precision + 1]
@@ -1872,7 +1879,7 @@ class DstatTool(object):
         except pmapi.pmErr as fetcherr:
             raise fetcherr
 
-        self.update_snooze(step)
+        self.update_snooze(update)
 
         # Calculate all objects (visible, invisible)
         onovalues = self.novalues
