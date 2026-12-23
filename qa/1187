@@ -82,6 +82,10 @@ filter_info()
 TERM=ansi; export TERM
 dstat "All defaults to EOL"
 dstat "Per CPU" --cpu -C 1,2,total --cpu-use
+# Start with the interval where four CPUs report 1008 ms idle in one second.
+echo "Per CPU usage with excess idle time"
+pcp -z --origin=+1.1 --archive "$here/archives/pcp-dstat" dstat --cpu-use 1 1 | tail -n 1
+echo
 dstat "CPU" --cpu-adv
 dstat_nvidiagpu "NVIDIA GPU" --nvidia-gpu
 dstat_amdgpu "AMD GPU" --amd-gpu -G 0
