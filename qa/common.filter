@@ -184,6 +184,10 @@ _filter_pmlogger_log()
 	-e '/^Archive basename: /s/:.*/: ARCHIVE/' \
 	-e '/^pmlc request/s/ from .*:/ from HOST:/' \
 	-e '/^__pmLogCreate(/s/([^,]*,/(HOST,/' \
+	-e '/^do_control_req /{
+s/ @ [^ ]* / @ TIMESTAMP /
+s/ from [^ ]*: / from HOST: /
+}' \
 	-e '/^pmlogger: Signalled (signal[=][1-9][0-9]*).*/d' \
     | $PCP_AWK_PROG '
 BEGIN						{ skip = 0 }

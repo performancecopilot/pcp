@@ -1,0 +1,77 @@
+#!/bin/sh
+# PCP QA Test No. 1752
+# pmlc corner case with dynamic metric not expanding to anything
+#
+# non-valgrind variant, see qa/1754 for the valgrind variant
+#
+# Copyright (c) 2026 Ken McDonell.  All Rights Reserved.
+#
+# Proposed by coderabbitai in the context of PR #2849
+
+if [ $# -eq 0 ]
+then
+    seq=`basename $0`
+    echo "QA output created by $seq"
+else
+    # use $seq from caller, unless not set
+    [ -n "$seq" ] || seq=`basename $0`
+    echo "QA output created by `basename $0` $*"
+fi
+
+# get standard environment, filters and checks
+. ./common.product
+. ./common.filter
+. ./common.check
+
+do_valgrind=false
+if [ "$1" = "--valgrind" ]
+then
+    _check_valgrind
+    do_valgrind=true
+elif which valgrind >/dev/null 2>&1
+then
+    [ "$PCPQA_VALGRIND" = both ] || \
+        _notrun "valgrind variant qa/1754 will be run"
+fi
+
+done_cleanup=false
+_cleanup()
+{
+    cd $here
+    if ! $done_cleanup
+    then
+	: add any one-trip cleanup here
+	done_cleanup=true
+    fi
+    $sudo rm -rf $tmp $tmp.*
+}
+
+status=0	# success is the default!
+trap "_cleanup; exit \$status" 0 1 2 3 15
+
+_filter()
+{
+    sed \
+	-e "s@$tmp@TMP@g" \
+	-e "s@/privateTMP@TMP@g" \
+    # end
+}
+
+# real QA test starts here
+cat <<End-of-File >$tmp.input
+query { sample.long.one }
+query { sample.volatile.metric }
+query { sample.volatile.metric[0] }
+query { sample.long.one sample.volatile.metric[0] }
+End-of-File
+
+if $do_valgrind
+then
+    _run_valgrind pmlc -P <$tmp.input
+else
+    pmlc -P <$tmp.input 2>&1
+fi \
+| _filter
+
+# success, all done
+exit

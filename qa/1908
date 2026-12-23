@@ -1,0 +1,78 @@
+#!/bin/sh
+# PCP QA Test No. 1908
+# Operations on non-leaf and dynamic nodes in the PMNS
+#
+# Copyright (c) 2026 Ken McDonell.  All Rights Reserved.
+#
+
+if [ $# -eq 0 ]
+then
+    seq=`basename $0`
+    echo "QA output created by $seq"
+else
+    # use $seq from caller, unless not set
+    [ -n "$seq" ] || seq=`basename $0`
+    echo "QA output created by `basename $0` $*"
+fi
+
+# get standard environment, filters and checks
+. ./common.product
+. ./common.filter
+. ./common.check
+
+_cleanup()
+{
+    cd $here
+    pmstore sample.volatile.control 0 >/dev/null 2>&1
+    pmstore sampledso.volatile.control 0 >/dev/null 2>&1
+    $sudo rm -rf $tmp $tmp.*
+}
+
+status=0	# success is the default!
+trap "_cleanup; exit \$status" 0 1 2 3 15
+
+_filter()
+{
+    sed \
+	-e "s@$tmp@TMP@g" \
+	-e "s@/privateTMP@TMP@g" \
+    # end
+}
+
+# real QA test starts here
+
+echo "+++ dynamic node => one metric"
+
+for opt in "" "-b 1"
+do
+    echo 
+    echo "=== pminfo $opt"
+    for pfx in sample sampledso
+    do
+	echo
+	echo "--- $pfx initial state"
+	if ! pmstore $pfx.volatile.control 0 >$tmp.out 2>$tmp.err
+	then
+	    cat $tmp.err $tmp.out
+	    echo "disable $pfx pmstore failed!"
+	    _exit 1
+	fi
+	pminfo -mdf $opt $pfx.volatile >$tmp.out 2>$tmp.err
+	cat $tmp.err $tmp.out
+
+	echo
+	echo "--- $pfx dynamic metric enabled "
+	if ! pmstore $pfx.volatile.control 1 >$tmp.out 2>$tmp.err
+	then
+	    cat $tmp.err $tmp.out
+	    echo "enable $pfx pmstore failed!"
+	    _exit 1
+	fi
+	cat $tmp.err $tmp.out >>$seq_full
+	pminfo -mdf $opt $pfx.volatile >$tmp.out 2>$tmp.err
+	cat $tmp.err $tmp.out
+    done
+done
+
+# success, all done
+exit

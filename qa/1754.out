@@ -1,0 +1,27 @@
+QA output created by 1754
+QA output created by 1752 --valgrind
+=== std out ===
+Connected to primary pmlogger at local:
+sample.long.one
+    adv  off nl             
+
+sample.long.one
+    adv  off nl             
+
+=== std err ===
+Warning: skipping unavailable metric "sample.volatile.metric": Unknown metric name
+Warning [<stdin>, line 2]
+Problem with lookup for metric "sample.volatile.metric" ...
+Logging statement ignored due to error(s)
+Warning: skipping unavailable metric "sample.volatile.metric": Unknown metric name
+Warning [<stdin>, line 3]
+Problem with lookup for metric "sample.volatile.metric" ...
+Logging statement ignored due to error(s)
+Warning: skipping unavailable metric "sample.volatile.metric": Unknown metric name
+=== filtered valgrind report ===
+Memcheck, a memory error detector
+Command: pmlc -P
+LEAK SUMMARY:
+definitely lost: 0 bytes in 0 blocks
+indirectly lost: 0 bytes in 0 blocks
+ERROR SUMMARY: 0 errors from 0 contexts ...

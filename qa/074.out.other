@@ -1,5 +1,8 @@
 QA output created by 074
+permfetch: pmLookupName: returned 227, expected 228
+   sample.volatile.metric is bad
 sample:
+
 kernel:
 pmcd:
 proc:

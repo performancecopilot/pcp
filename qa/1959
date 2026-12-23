@@ -1,0 +1,119 @@
+#!/bin/sh
+# PCP QA Test No. 1959
+# pmlogger and dynamic metrics
+#
+# Copyright (c) 2026 Ken McDonell.  All Rights Reserved.
+#
+
+if [ $# -eq 0 ]
+then
+    seq=`basename $0`
+    echo "QA output created by $seq"
+else
+    # use $seq from caller, unless not set
+    [ -n "$seq" ] || seq=`basename $0`
+    echo "QA output created by `basename $0` $*"
+fi
+
+# get standard environment, filters and checks
+. ./common.product
+. ./common.filter
+. ./common.check
+
+_need_metric mmv.control.debug
+
+done_cleanup=false
+_cleanup()
+{
+    cd $here
+    if ! $done_cleanup
+    then
+	$sudo rm -rf $PCP_TMP_DIR/mmv/foo $PCP_TMP_DIR/mmv/bar
+	_restore_pmda_mmv
+	done_cleanup=true
+    fi
+    $sudo rm -rf $tmp $tmp.*
+}
+
+status=0	# success is the default!
+trap "_cleanup; exit \$status" 0 1 2 3 15
+
+_filter()
+{
+    sed \
+	-e "s@$tmp@TMP@g" \
+	-e "s@/privateTMP@TMP@g" \
+    # end
+}
+
+_prepare_pmda_mmv
+$sudo rm -rf $PCP_TMP_DIR/mmv/foo $PCP_TMP_DIR/mmv/bar
+
+# start our own pmlogger
+#
+cat <<End-of-File >$tmp.pmlogger.config
+log mandatory on 1 sec {
+    sample.long.ten
+    # this one will expand to the default names
+    # ... should pick up foo and bar later
+    #
+    mmv
+}
+log mandatory on 500 msec {
+    sample.long.hundred
+    # this one won't be there initially
+    #
+    mmv.bar
+}
+log mandatory on 2 sec {
+    sample.long.ten
+    sample.long.hundred
+}
+End-of-File
+
+# real QA test starts here
+sudo -u "$PCP_USER" src/mmv2_genstats -c 1 foo
+pminfo -m mmv
+pmlogger -T 10 -c $tmp.pmlogger.config -Dfetch,appl9 -l $tmp.pmlogger.log $tmp &
+pmlogger_pid=$!
+sleep 3
+sudo -u "$PCP_USER" src/mmv2_genstats -c 2 bar
+pminfo -m mmv
+sleep 3
+
+wait
+
+( cat $tmp.pmlogger.log; echo ) >>$seq_full
+pmlogdump $tmp mmv.foo mmv.bar 2>&1 | tee -a $seq_full >$tmp.dump
+# add sentinal for awk
+#
+echo "07:42:18.466902033 6 metrics" >>$tmp.dump
+
+cat <<End-of-File | while read m1 m2
+mmv.foo mmv.bar
+sample.long.ten mmv.bar 
+sample.long.hundred mmv.bar
+End-of-File
+do
+    echo "Looking for $m1 and $m2 in same pmResult ..."
+    $PCP_AWK_PROG <$tmp.dump '
+BEGIN				{
+	matched = 0
+	m1 = "'"$m1"'"
+	m1_len = length(m1)
+	m2 = "'"$m2"'"
+	m2_len = length(m2)
+}
+NF == 3 && $3 == "metrics"	{
+	if (m1_cnt > 0 && m2_cnt > 0) matched++
+	m1_cnt = m2_cnt = 0
+	next
+}
+NF == 2 && m1 == substr($2, 2, m1_len)	{ m1_cnt++ }
+NF == 2 && m2 == substr($2, 2, m2_len)	{ m2_cnt++ }
+END	{ print matched }'
+
+done
+
+# success, all done
+exit

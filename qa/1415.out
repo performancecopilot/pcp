@@ -155,7 +155,7 @@ MMV file   = $PCP_TMP_DIR/mmv/test2-PID
 Version    = 1
 Generated  = TIMESTAMP
 TOC count  = 5
-Cluster    = 0
+Cluster    = 20
 Process    = PID
 Flags      = 0x0 (none)
 

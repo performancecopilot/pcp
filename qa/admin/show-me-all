@@ -148,7 +148,7 @@ do
 	    else
 		[ "$log" = test.log ] && continue
 	    fi
-	    if grep '^Failures: ' $log >$tmp.tmp
+	    if grep -a '^Failures: ' $log >$tmp.tmp
 	    then
 		# found a Failures: line ... is our test included in the
 		# last Failures: line?
@@ -159,7 +159,7 @@ do
 		    break
 		fi
 	    fi
-	    if grep '^Triaged: ' $log >$tmp.tmp
+	    if grep -a '^Triaged: ' $log >$tmp.tmp
 	    then
 		# found a Triaged: line ... is our test included in the
 		# last Triaged: line?
@@ -170,7 +170,7 @@ do
 		    break
 		fi
 	    fi
-	    if grep '^Callback: ' $log >$tmp.tmp
+	    if grep -a '^Callback: ' $log >$tmp.tmp
 	    then
 		# found a Callback: line ... is our test included in the
 		# last Callback: line?

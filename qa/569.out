@@ -223,6 +223,8 @@ sample.power.kilowatt 1
 sample.power.watt 1
 sample.power.milliwatt 1
 sample.power.microwatt 1
+sample.volatile.control 1
+sample.volatile.metric -12358 Unknown or illegal metric identifier
 
 === -i ===
 sample.control 1 PM_IN_NULL
@@ -463,6 +465,8 @@ sample.power.kilowatt 1 PM_IN_NULL
 sample.power.watt 1 PM_IN_NULL
 sample.power.milliwatt 1 PM_IN_NULL
 sample.power.microwatt 1 PM_IN_NULL
+sample.volatile.control 1 PM_IN_NULL
+sample.volatile.metric -12358 Unknown or illegal metric identifier (pmLookupDesc)
 
 === -I ===
 sample.control 1 PM_IN_NULL
@@ -709,6 +713,8 @@ sample.power.kilowatt 1 PM_IN_NULL
 sample.power.watt 1 PM_IN_NULL
 sample.power.milliwatt 1 PM_IN_NULL
 sample.power.microwatt 1 PM_IN_NULL
+sample.volatile.control 1 PM_IN_NULL
+sample.volatile.metric -12358 Unknown or illegal metric identifier (pmLookupDesc)
 
 === -v ===
 sample.control 1 ""
@@ -941,6 +947,8 @@ sample.power.kilowatt 1 0.041999999
 sample.power.watt 1 42
 sample.power.milliwatt 1 42000
 sample.power.microwatt 1 42000000
+sample.volatile.control 1 0
+sample.volatile.metric -12358 Unknown or illegal metric identifier (pmLookupDesc)
 
 === -iI ===
 sample.control 1 PM_IN_NULL PM_IN_NULL
@@ -1226,6 +1234,8 @@ sample.power.kilowatt 1 PM_IN_NULL PM_IN_NULL
 sample.power.watt 1 PM_IN_NULL PM_IN_NULL
 sample.power.milliwatt 1 PM_IN_NULL PM_IN_NULL
 sample.power.microwatt 1 PM_IN_NULL PM_IN_NULL
+sample.volatile.control 1 PM_IN_NULL PM_IN_NULL
+sample.volatile.metric -12358 Unknown or illegal metric identifier (pmLookupDesc)
 
 === -iv ===
 pmprobe: at most one of -v and (-i or -I) allowed

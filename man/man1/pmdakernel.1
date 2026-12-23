@@ -220,9 +220,17 @@ lf(B) | lf(B)
 lf(B) | lf(R) .
 Option	Description
 _
+appl0	"fake" /sys and /proc use for QA
+_
 appl1	disk-related metrics
 _
+appl7	cpu topology discovery for hinv.cpu.topology metrics
+_
 appl8	filesys metrics
+_
+appl9	hinv.cpu metrics
+_
+libpmda	miscellaneous (historic) diagnostics
 .TE
 .SH SYNOPSIS
 .SH SEE ALSO
@@ -237,3 +245,4 @@ and
 .\" +ok+ CVE KERNEL_PMDAS aix darwin filesys freebsd hinv linux netbsd
 .\" +ok+ platfrom pmdaaix pmdadarwin pmdafreebsd pmdalinux pmdanetbsd
 .\" +ok+ pmdaopenbsd pmdasolaris pmdawindows procfs solaris sysfs
+.\" +ok+ libpmda sys

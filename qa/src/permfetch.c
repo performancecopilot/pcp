@@ -160,7 +160,6 @@ Options:\n\
 		if (todolist[todo].pmidlist[i] == PM_ID_NULL)
 		    fprintf(stderr, "   %s is bad\n", names[i]);
 	    }
-	    exit(1);
 	}
 	sts = pmFetch(todolist[todo].numpmid, todolist[todo].pmidlist, &todolist[todo].rp);
 	if (sts < 0) {

@@ -302,9 +302,15 @@ fi
 
 # test for-some-thing || _notrun No support for some-thing
 
+done_cleanup=false
 _cleanup()
 {
     cd \$here
+    if ! \$done_cleanup
+    then
+	: add any one-trip cleanup here
+	done_cleanup=true
+    fi
     \$sudo rm -rf \$tmp \$tmp.*
 }
 

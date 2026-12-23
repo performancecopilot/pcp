@@ -1,4 +1,10 @@
 QA output created by 359
 First attempt ... expect nothing
+sample.volatile.metric: pmLookupName: Unknown metric name
+sampledso.volatile.metric: pmLookupName: Unknown metric name
 Second attempt ... expect nothing
+sample.volatile.metric: pmLookupName: Unknown metric name
+sampledso.volatile.metric: pmLookupName: Unknown metric name
 Once more, but with --container ... expect nothing
+sample.volatile.metric: pmLookupName: Unknown metric name
+sampledso.volatile.metric: pmLookupName: Unknown metric name

@@ -988,6 +988,10 @@ do
 		echo "Info: no -e $efile for $host"
 		efile=''
 	    fi
+	    # these tests are skipped because they fail due to something that has
+	    # been fixed, but not yet pushed to Debian unstable ...
+	    #
+	    [ X"$what" = Xall ] && check_what="$check_what -X 1742"
 	    ;;
 
 	vm26)

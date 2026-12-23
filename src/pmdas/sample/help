@@ -623,20 +623,20 @@ Value "foo".
 @ SAMPLE.0.1001 dynamic sample.secret.foo.one metric
 Value 1.
 
-Aliases sample.secret.en.one, sample.secret.fr.un, secret.dk.et and
+Aliases sample.secret.en.one, sample.secret.fr.un, sample.secret.dk.et and
 sample.secret.es.unos.
 
 @ SAMPLE.0.1002 dynamic sample.secret.foo.two metric
 Value 2.
 
-Aliases sample.secret.en.two, sample.secret.fr.deux, secret.dk.to and
-sample.secret.es.dos.
+Aliases sample.secret.en.two, sample.secret.fr.deux, sample.secret.dk.to
+and sample.secret.es.dos.
 
 @ SAMPLE.0.1003 dynamic *.secret.foo.bar.three metric
 Value 3.
 
-Aliases sample.secret.en.one, sample.secret.fr.trois, secret.dk.tre and
-sample.secret.es.tres.
+Aliases sample.secret.en.one, sample.secret.fr.trois, sample.secret.dk.tre
+and sample.secret.es.tres.
 
 @ SAMPLE.0.1004 dynamic *.secret.foo.bar.four metric
 Value 4.
@@ -996,4 +996,18 @@ changed with pmstore(1).
 @ sample.power.microwatt power in microwatts
 All sample.power.* metrics share the same power, but the value can be
 changed with pmstore(1).
+
+@ sample.volatile.control enable/disable sample.volatile.metric
+
+When sample.volatile.control is 0, sample.volatile.metric is the
+root of a dynamic subtree in the PMNS, otherwise this metric is
+a simple singular metric.
+
+pmstore(1) may be used to change the value of this metric.
+
+@ SAMPLE.0.1013 optional dynamic metric
+
+Refer to sample.volatile.control for a description of how to make
+this metric change between a dynamic node in the PMNS and a real
+metric.
 

@@ -31,7 +31,7 @@ _filter()
     tee -a $seq_full | \
     sed \
 	-e 's/value [0-9][0-9]*/value INTEGER/' \
-	-e '/built without support for dmstat metrics/d' \
+	-e '/built without support for dmstats metrics/d' \
 	-e '/^$/d' \
     # end
 }
@@ -57,7 +57,7 @@ echo "=== pmcd metrics absent from local.root PMNS ==="
 PCP_PMCDCONF_PATH=$PCP_SYSCONF_DIR/local.conf \
 PMNS_DEFAULT=$PCP_VAR_DIR/pmns/local.root \
     $sudo_local_ctx pminfo -L pmcd.version 2>&1 \
-| sed -e 's/pmcd\.version/METRIC/'
+| _filter
 
 # success, all done
 exit

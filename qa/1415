@@ -69,7 +69,7 @@ src/mmv3_simple simple3-$$ &
 pid3=$!
 src/mmv_genstats test-$$ &
 pid4=$!
-src/mmv2_genstats test2-$$ &
+src/mmv2_genstats -c 20 test2-$$ &
 pid5=$!
 src/mmv3_genstats test3-$$ &
 pid6=$!

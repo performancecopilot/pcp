@@ -1,6 +1,6 @@
 QA output created by 273
 --- help.c case 1 ---
-sampledso.control [A control variable for the "sample" PMDA]
+sampledso.control [A control variable for the "sampledso" PMDA]
 sampledso.daemon_pid [Process id of PMDA daemon]
 sampledso.seconds [Elapsed time (seconds)]
 sampledso.milliseconds [Elapsed time (milliseconds)]
@@ -28,8 +28,8 @@ sampledso.needprofile [Metrics that need an explicit profile]
 sampledso.not_ready [interval (in seconds) during which PMDA does not respond to PDUs]
 sampledso.not_ready_msec [interval (in milliseconds) during which PMDA does not respond to PDUs]
 sampledso.rapid [count very quickly]
-sampledso.error_code [Arbitrary PMAPI error code for sample.error_check]
-sampledso.error_check [Return PMAPI error code from sample.error_code]
+sampledso.error_code [Arbitrary PMAPI error code for sampledso.error_check]
+sampledso.error_check [Return PMAPI error code from sampledso.error_code]
 sampledso.bigid [a metric with item number bigger then 2^9]
 sampledso.byte_ctr [counter byte counter]
 sampledso.byte_rate [instantaneous bytes/second ]
@@ -66,15 +66,15 @@ sampledso.long.ten [10 as a 32-bit integer]
 sampledso.long.hundred [100 as a 32-bit integer]
 sampledso.long.million [1000000 as a 32-bit integer]
 sampledso.long.write_me [a 32-bit integer that can be modified]
-sampledso.long.bin [like sample.bin but type 32]
-sampledso.long.bin_ctr [like sample.bin but type 32, SEM_COUNTER and SPACE_KBYTE]
+sampledso.long.bin [like sampledso.bin but type 32]
+sampledso.long.bin_ctr [like sampledso.bin but type 32, SEM_COUNTER and SPACE_KBYTE]
 sampledso.ulong.one [1 as a 32-bit unsigned integer]
 sampledso.ulong.ten [10 as a 32-bit unsigned integer]
 sampledso.ulong.hundred [100 as a 32-bit unsigned integer]
 sampledso.ulong.million [1000000 as a 32-bit unsigned integer]
 sampledso.ulong.write_me [a 32-bit unsigned integer that can be modified]
-sampledso.ulong.bin [like sample.bin but type U32]
-sampledso.ulong.bin_ctr [like sample.bin but type U32, SEM_COUNTER and SPACE_KBYTE]
+sampledso.ulong.bin [like sampledso.bin but type U32]
+sampledso.ulong.bin_ctr [like sampledso.bin but type U32, SEM_COUNTER and SPACE_KBYTE]
 sampledso.ulong.count.base [count scale is 1, value is 42,000,000]
 sampledso.ulong.count.deca [count scale is 10, value is 4,200,000]
 sampledso.ulong.count.hecto [count scale is 10, value is 420,000]
@@ -85,33 +85,33 @@ sampledso.longlong.ten [10 as a 64-bit integer]
 sampledso.longlong.hundred [100 as a 64-bit integer]
 sampledso.longlong.million [1000000 as a 64-bit integer]
 sampledso.longlong.write_me [a 64-bit integer that can be modified]
-sampledso.longlong.bin [like sample.bin but type 64]
-sampledso.longlong.bin_ctr [like sample.bin but type 64, SEM_COUNTER and SPACE_KBYTE]
+sampledso.longlong.bin [like sampledso.bin but type 64]
+sampledso.longlong.bin_ctr [like sampledso.bin but type 64, SEM_COUNTER and SPACE_KBYTE]
 sampledso.ulonglong.one [1 as a 64-bit unsigned integer]
 sampledso.ulonglong.ten [10 as a 64-bit unsigned integer]
 sampledso.ulonglong.hundred [100 as a 64-bit unsigned integer]
 sampledso.ulonglong.million [1000000 as a 64-bit unsigned integer]
 sampledso.ulonglong.write_me [a 64-bit unsigned integer that can be modified]
-sampledso.ulonglong.bin [similar to sample.bin but type U64 and values increment]
-sampledso.ulonglong.bin_ctr [similar sample.bin but type U64, SEM_COUNTER and SPACE_KBYTE and values increment]
+sampledso.ulonglong.bin [similar to sampledso.bin but type U64 and values increment]
+sampledso.ulonglong.bin_ctr [similar sampledso.bin but type U64, SEM_COUNTER and SPACE_KBYTE and values increment]
 sampledso.float.one [1 as a 32-bit floating point value]
 sampledso.float.ten [10 as a 32-bit floating point value]
 sampledso.float.hundred [100 as a 32-bit floating point value]
 sampledso.float.million [1000000 as a 32-bit floating point value]
 sampledso.float.write_me [a 32-bit floating-point value that can be modified]
-sampledso.float.bin [like sample.bin but type FLOAT]
-sampledso.float.bin_ctr [like sample.bin but type FLOAT, SEM_COUNTER and SPACE_KBYTE]
+sampledso.float.bin [like sampledso.bin but type FLOAT]
+sampledso.float.bin_ctr [like sampledso.bin but type FLOAT, SEM_COUNTER and SPACE_KBYTE]
 sampledso.double.one [1 as a 64-bit floating point value]
 sampledso.double.ten [10 as a 64-bit floating point value]
 sampledso.double.hundred [100 as a 64-bit floating point value]
 sampledso.double.million [1000000 as a 64-bit floating point value]
 sampledso.double.write_me [a 64-bit floating-point value that can be modified]
-sampledso.double.bin [like sample.bin but type DOUBLE]
-sampledso.double.bin_ctr [like sample.bin but type DOUBLE, SEM_COUNTER and SPACE_KBYTE]
+sampledso.double.bin [like sampledso.bin but type DOUBLE]
+sampledso.double.bin_ctr [like sampledso.bin but type DOUBLE, SEM_COUNTER and SPACE_KBYTE]
 sampledso.string.null [a zero length string]
 sampledso.string.hullo [K&R have a lot to answer for]
 sampledso.string.write_me [a string value that can be modified]
-sampledso.string.bin [a string-valued version of sample.bin]
+sampledso.string.bin [a string-valued version of sampledso.bin]
 sampledso.aggregate.null [a zero length aggregate]
 sampledso.aggregate.hullo [K&R have a lot to answer for]
 sampledso.aggregate.write_me [a aggregate value that can be modified]
@@ -129,16 +129,16 @@ sampledso.slow_wrap.long [long counter that wraps more slowly]
 sampledso.slow_wrap.ulong [unsigned long counter that wraps more slowly]
 sampledso.slow_wrap.longlong [long long counter that wraps more slowly]
 sampledso.slow_wrap.ulonglong [unsigned long long counter that wraps more slowly]
-sampledso.dodgey.control [control values retured for sample.dodgey.value]
+sampledso.dodgey.control [control values retured for sampledso.dodgey.value]
 sampledso.dodgey.value [5 unreliable instances]
 sampledso.dynamic.counter [counter metric with dynamic indom]
 sampledso.dynamic.discrete [discrete metric with dynamic indom]
 sampledso.dynamic.instant [instant metric with dynamic indom]
 sampledso.dynamic.meta.metric [metric with modifiable metadata]
-sampledso.dynamic.meta.pmdesc.type [pmDesc.type for sample.dynamic.meta.metric]
-sampledso.dynamic.meta.pmdesc.indom [pmDesc.indom for sample.dynamic.meta.metric]
-sampledso.dynamic.meta.pmdesc.sem [pmDesc.sem for sample.dynamic.meta.metric]
-sampledso.dynamic.meta.pmdesc.units [pmDesc.units for sample.dynamic.meta.metric]
+sampledso.dynamic.meta.pmdesc.type [pmDesc.type for sampledso.dynamic.meta.metric]
+sampledso.dynamic.meta.pmdesc.indom [pmDesc.indom for sampledso.dynamic.meta.metric]
+sampledso.dynamic.meta.pmdesc.sem [pmDesc.sem for sampledso.dynamic.meta.metric]
+sampledso.dynamic.meta.pmdesc.units [pmDesc.units for sampledso.dynamic.meta.metric]
 sampledso.scale_step.bytes_up [count up by powers of 2, wrap back to one at 10 Tbytes]
 sampledso.scale_step.bytes_down [count down by powers of 2, wrap back to 10 Tbytes at 1]
 sampledso.scale_step.count_up [count up by powers of 10, wrap back to 1 at 10e12]
@@ -147,10 +147,10 @@ sampledso.scale_step.time_up_secs [count up seconds by multiples of 10, wrap bac
 sampledso.scale_step.time_up_nanosecs [count up nanoseconds by multiples of 10, wrap back to 1 nanosecond at 1 day]
 sampledso.scale_step.none_up [count up dimensionless by multiples of 10, wrap back to 1 at 10 million]
 sampledso.const_rate.value [constant rate counter]
-sampledso.const_rate.gradient [rate per second to set sample.const_rate.value, writable]
-sampledso.many.count [number of instances in sample.many.int's domain]
+sampledso.const_rate.gradient [rate per second to set sampledso.const_rate.value, writable]
+sampledso.many.count [number of instances in sampledso.many.int's domain]
 sampledso.many.int [variable sized instance domain]
-sampledso.scramble.version [Current state version and reset for sample.scramble.bin]
+sampledso.scramble.version [Current state version and reset for sampledso.scramble.bin]
 sampledso.scramble.bin [Several constant instances, instances scrambled]
 sampledso.percontext.pdu [Total PDU count for the client context]
 sampledso.percontext.recv_pdu [Count of PDUs received from the client context]
@@ -188,7 +188,7 @@ sampledso.dupnames.four.colour [Metrics with a "saw-tooth" trend over time]
 sampledso.dupnames.five.bin [Several constant instances]
 sampledso.dupnames.five.bucket [Several constant instances]
 sampledso.dupnames.five.part_bin [Several constant instances]
-sampledso.dupnames.five.long_bin [like sample.bin but type 32]
+sampledso.dupnames.five.long_bin [like sampledso.bin but type 32]
 sampledso.negative.ctr.m_32 [32-bit integer counter metric with negative value]
 sampledso.negative.ctr.m_64 [64-bit integer counter metric with negative value]
 sampledso.negative.ctr.m_float [float counter metric with negative value]
@@ -201,18 +201,18 @@ sampledso.negative.discrete.m_32 [32-bit integer discrete metric with negative v
 sampledso.negative.discrete.m_64 [64-bit integer discrete metric with negative value]
 sampledso.negative.discrete.m_float [float discrete metric with negative value]
 sampledso.negative.discrete.m_double [double discrete metric with negative value]
-sampledso.controller.mirage [time control for sample.mirage instance changes]
+sampledso.controller.mirage [time control for sampledso.mirage instance changes]
 sampledso.proc.ordinal [sequence number for each "process"]
 sampledso.proc.exec ["executable" name]
 sampledso.proc.time [time since the fake "process" was created]
 sampledso.proc.reset [reset the "procs" instance domain to a known state]
 sampledso.updown.obs [metric with a values that form a step function]
-sampledso.updown.control.repeat [repetition count for values of sample.updown.obs]
-sampledso.updown.control.min [minumum value for sample.updown.obs]
-sampledso.updown.control.max [maximum value for sample.updown.obs]
-sampledso.updown.control.step [increment or decrement value for sample.updown.obs]
-sampledso.updown.control.mode [up-down mode for sample.updown.obs]
-sampledso.updown.control.reset [reset all controls for sample.updown.obs]
+sampledso.updown.control.repeat [repetition count for values of sampledso.updown.obs]
+sampledso.updown.control.min [minumum value for sampledso.updown.obs]
+sampledso.updown.control.max [maximum value for sampledso.updown.obs]
+sampledso.updown.control.step [increment or decrement value for sampledso.updown.obs]
+sampledso.updown.control.mode [up-down mode for sampledso.updown.obs]
+sampledso.updown.control.reset [reset all controls for sampledso.updown.obs]
 sampledso.temperature.celsius [temperature in degrees Celsius]
 sampledso.temperature.fahrenheit [temperature in degrees Fahrenheit]
 sampledso.temperature.kelvin [temperature in degrees Kelvin]
@@ -226,6 +226,8 @@ sampledso.power.kilowatt [power in kilowatts]
 sampledso.power.watt [power in watts]
 sampledso.power.milliwatt [power in milliwatts]
 sampledso.power.microwatt [power in microwatts]
+sampledso.volatile.control [enable/disable sampledso.volatile.metric]
+sampledso.volatile.metric One-line Help: Error: No PMCD agent for domain of request
 --- help.c case 2 ---
 
 sampledso.control
@@ -287,11 +289,11 @@ initial value of 100 thru 900.
 pmstore(1) may be used to change the values of some or all of
 the instances, but note this will also change the values of the
 metrics that share the same underlying values, i.e. sampledso.bucket,
-sampledso.part_bin, sample.bogus_bin, sample.scramble.bin
-sampledso.long.bin, sample.long.bin_ctr, sample.ulong.bin,
-sampledso.ulong.bin_ctr, sample.longlong.bin, sample.longlong.bin_ctr,
-sampledso.ulonglong.bin, sample.ulonglong.bin_ctr, sample.float.bin,
-sampledso.float.bin_ctr, sample.double.bin, sample.double.bin_ctr
+sampledso.part_bin, sampledso.bogus_bin, sampledso.scramble.bin
+sampledso.long.bin, sampledso.long.bin_ctr, sampledso.ulong.bin,
+sampledso.ulong.bin_ctr, sampledso.longlong.bin, sampledso.longlong.bin_ctr,
+sampledso.ulonglong.bin, sampledso.ulonglong.bin_ctr, sampledso.float.bin,
+sampledso.float.bin_ctr, sampledso.double.bin, sampledso.double.bin_ctr
 and sampledso.string.bin.
 
 sampledso.bucket
@@ -317,7 +319,7 @@ sampledso.drift
 Help:
 This metric returns a random value (expected mean is approximately 200),
 subject to a trending pattern such that the sequence is mainly monotonic,
-with a change in direction after on average 4 consecutive sampledsos.
+with a change in direction after on average 4 consecutive samples.
 
 Use pmStore() to modify the instantaneous value, which becomes the new
 expected mean.
@@ -375,7 +377,7 @@ a large random component influencing when each instance appears and
 disappears.
 
 The underlying counter starts at 0 and is incremented once for each
-pmFetch() to this metric and/or sampledso.mirage and/or sample.colour.
+pmFetch() to this metric and/or sampledso.mirage and/or sampledso.colour.
 
 Use pmStore() to modify the underlying counter (independent of which
 instance or instances are used).
@@ -470,7 +472,7 @@ Base counter increments by 8*10^7 per fetch.  Result is 10 x base counter.
 
 sampledso.error_code
 Help:
-The metrics sampledso.error_code and sample.error_check are used in tandem
+The metrics sampledso.error_code and sampledso.error_check are used in tandem
 as follows:
     if sampledso.error_code is < 0, then any attempt to retrieve
     information about sampledso.error_check will return a
@@ -480,7 +482,7 @@ Use pmstore(1) to change sampledso.error_code.
 
 sampledso.error_check
 Help:
-The metrics sampledso.error_code and sample.error_check are used in tandem
+The metrics sampledso.error_code and sampledso.error_check are used in tandem
 as follows:
     if sampledso.error_code is < 0, then any attempt to retrieve
     information about sampledso.error_check will return a
@@ -527,8 +529,8 @@ sampledso.secret.foo.bar.three
 Help:
 Value 3.
 
-Aliases sampledso.secret.en.one, sample.secret.fr.trois, secret.dk.tre and
-sampledso.secret.es.tres.
+Aliases sampledso.secret.en.one, sampledso.secret.fr.trois, sampledso.secret.dk.tre
+and sampledso.secret.es.tres.
 
 sampledso.secret.foo.bar.four
 Help:
@@ -550,15 +552,15 @@ sampledso.secret.foo.one
 Help:
 Value 1.
 
-Aliases sampledso.secret.en.one, sample.secret.fr.un, secret.dk.et and
+Aliases sampledso.secret.en.one, sampledso.secret.fr.un, sampledso.secret.dk.et and
 sampledso.secret.es.unos.
 
 sampledso.secret.foo.two
 Help:
 Value 2.
 
-Aliases sampledso.secret.en.two, sample.secret.fr.deux, secret.dk.to and
-sampledso.secret.es.dos.
+Aliases sampledso.secret.en.two, sampledso.secret.fr.deux, sampledso.secret.dk.to
+and sampledso.secret.es.dos.
 
 sampledso.secret.bin
 Help:
@@ -568,11 +570,11 @@ initial value of 100 thru 900.
 pmstore(1) may be used to change the values of some or all of
 the instances, but note this will also change the values of the
 metrics that share the same underlying values, i.e. sampledso.bucket,
-sampledso.part_bin, sample.bogus_bin, sample.scramble.bin
-sampledso.long.bin, sample.long.bin_ctr, sample.ulong.bin,
-sampledso.ulong.bin_ctr, sample.longlong.bin, sample.longlong.bin_ctr,
-sampledso.ulonglong.bin, sample.ulonglong.bin_ctr, sample.float.bin,
-sampledso.float.bin_ctr, sample.double.bin, sample.double.bin_ctr
+sampledso.part_bin, sampledso.bogus_bin, sampledso.scramble.bin
+sampledso.long.bin, sampledso.long.bin_ctr, sampledso.ulong.bin,
+sampledso.ulong.bin_ctr, sampledso.longlong.bin, sampledso.longlong.bin_ctr,
+sampledso.ulonglong.bin, sampledso.ulonglong.bin_ctr, sampledso.float.bin,
+sampledso.float.bin_ctr, sampledso.double.bin, sampledso.double.bin_ctr
 and sampledso.string.bin.
 
 sampledso.secret.bar
@@ -588,85 +590,85 @@ sampledso.secret.en.one
 Help:
 Value 1.
 
-Aliases sampledso.secret.en.one, sample.secret.fr.un, secret.dk.et and
+Aliases sampledso.secret.en.one, sampledso.secret.fr.un, sampledso.secret.dk.et and
 sampledso.secret.es.unos.
 
 sampledso.secret.en.two
 Help:
 Value 2.
 
-Aliases sampledso.secret.en.two, sample.secret.fr.deux, secret.dk.to and
-sampledso.secret.es.dos.
+Aliases sampledso.secret.en.two, sampledso.secret.fr.deux, sampledso.secret.dk.to
+and sampledso.secret.es.dos.
 
 sampledso.secret.en.three
 Help:
 Value 3.
 
-Aliases sampledso.secret.en.one, sample.secret.fr.trois, secret.dk.tre and
-sampledso.secret.es.tres.
+Aliases sampledso.secret.en.one, sampledso.secret.fr.trois, sampledso.secret.dk.tre
+and sampledso.secret.es.tres.
 
 sampledso.secret.fr.un
 Help:
 Value 1.
 
-Aliases sampledso.secret.en.one, sample.secret.fr.un, secret.dk.et and
+Aliases sampledso.secret.en.one, sampledso.secret.fr.un, sampledso.secret.dk.et and
 sampledso.secret.es.unos.
 
 sampledso.secret.fr.deux
 Help:
 Value 2.
 
-Aliases sampledso.secret.en.two, sample.secret.fr.deux, secret.dk.to and
-sampledso.secret.es.dos.
+Aliases sampledso.secret.en.two, sampledso.secret.fr.deux, sampledso.secret.dk.to
+and sampledso.secret.es.dos.
 
 sampledso.secret.fr.trois
 Help:
 Value 3.
 
-Aliases sampledso.secret.en.one, sample.secret.fr.trois, secret.dk.tre and
-sampledso.secret.es.tres.
+Aliases sampledso.secret.en.one, sampledso.secret.fr.trois, sampledso.secret.dk.tre
+and sampledso.secret.es.tres.
 
 sampledso.secret.dk.et
 Help:
 Value 1.
 
-Aliases sampledso.secret.en.one, sample.secret.fr.un, secret.dk.et and
+Aliases sampledso.secret.en.one, sampledso.secret.fr.un, sampledso.secret.dk.et and
 sampledso.secret.es.unos.
 
 sampledso.secret.dk.to
 Help:
 Value 2.
 
-Aliases sampledso.secret.en.two, sample.secret.fr.deux, secret.dk.to and
-sampledso.secret.es.dos.
+Aliases sampledso.secret.en.two, sampledso.secret.fr.deux, sampledso.secret.dk.to
+and sampledso.secret.es.dos.
 
 sampledso.secret.dk.tre
 Help:
 Value 3.
 
-Aliases sampledso.secret.en.one, sample.secret.fr.trois, secret.dk.tre and
-sampledso.secret.es.tres.
+Aliases sampledso.secret.en.one, sampledso.secret.fr.trois, sampledso.secret.dk.tre
+and sampledso.secret.es.tres.
 
 sampledso.secret.es.unos
 Help:
 Value 1.
 
-Aliases sampledso.secret.en.one, sample.secret.fr.un, secret.dk.et and
+Aliases sampledso.secret.en.one, sampledso.secret.fr.un, sampledso.secret.dk.et and
 sampledso.secret.es.unos.
 
 sampledso.secret.es.dos
 Help:
 Value 2.
 
-Aliases sampledso.secret.en.two, sample.secret.fr.deux, secret.dk.to and
-sampledso.secret.es.dos.
+Aliases sampledso.secret.en.two, sampledso.secret.fr.deux, sampledso.secret.dk.to
+and sampledso.secret.es.dos.
 
 sampledso.secret.es.tres
 Help:
 Value 3.
 
-Aliases sampledso.secret.en.one, sample.secret.fr.trois, secret.dk.tre and
-sampledso.secret.es.tres.
+Aliases sampledso.secret.en.one, sampledso.secret.fr.trois, sampledso.secret.dk.tre
+and sampledso.secret.es.tres.
 
 sampledso.ghosts.visible
 Help:
@@ -702,11 +704,11 @@ a 32-bit integer that can be modified
 
 sampledso.long.bin
 Help:
-like sample.bin but type 32
+like sampledso.bin but type 32
 
 sampledso.long.bin_ctr
 Help:
-like sample.bin but type 32, SEM_COUNTER and SPACE_KBYTE
+like sampledso.bin but type 32, SEM_COUNTER and SPACE_KBYTE
 
 sampledso.ulong.one
 Help:
@@ -734,11 +736,11 @@ a 32-bit unsigned integer that can be modified
 
 sampledso.ulong.bin
 Help:
-like sample.bin but type U32
+like sampledso.bin but type U32
 
 sampledso.ulong.bin_ctr
 Help:
-like sample.bin but type U32, SEM_COUNTER and SPACE_KBYTE
+like sampledso.bin but type U32, SEM_COUNTER and SPACE_KBYTE
 
 sampledso.ulong.count.base
 Help:
@@ -782,11 +784,11 @@ a 64-bit integer that can be modified
 
 sampledso.longlong.bin
 Help:
-like sample.bin but type 64
+like sampledso.bin but type 64
 
 sampledso.longlong.bin_ctr
 Help:
-like sample.bin but type 64, SEM_COUNTER and SPACE_KBYTE
+like sampledso.bin but type 64, SEM_COUNTER and SPACE_KBYTE
 
 sampledso.ulonglong.one
 Help:
@@ -848,11 +850,11 @@ a 32-bit floating-point value that can be modified
 
 sampledso.float.bin
 Help:
-like sample.bin but type FLOAT
+like sampledso.bin but type FLOAT
 
 sampledso.float.bin_ctr
 Help:
-like sample.bin but type FLOAT, SEM_COUNTER and SPACE_KBYTE
+like sampledso.bin but type FLOAT, SEM_COUNTER and SPACE_KBYTE
 
 sampledso.double.one
 Help:
@@ -880,11 +882,11 @@ a 64-bit floating-point value that can be modified
 
 sampledso.double.bin
 Help:
-like sample.bin but type DOUBLE
+like sampledso.bin but type DOUBLE
 
 sampledso.double.bin_ctr
 Help:
-like sample.bin but type DOUBLE, SEM_COUNTER and SPACE_KBYTE
+like sampledso.bin but type DOUBLE, SEM_COUNTER and SPACE_KBYTE
 
 sampledso.string.null
 Help:
@@ -900,7 +902,7 @@ a string value that can be modified
 
 sampledso.string.bin
 Help:
-a string-valued version of sample.bin
+a string-valued version of sampledso.bin
 
 sampledso.aggregate.null
 Help:
@@ -1130,7 +1132,7 @@ into sampledso.const_rate.gradient
 
 sampledso.const_rate.gradient
 Help:
-rate per second to set sample.const_rate.value, writable
+rate per second to set sampledso.const_rate.value, writable
 
 sampledso.many.count
 Help:
@@ -1190,14 +1192,14 @@ sampledso.percontext.control.start
 Help:
 Incremented each time a new PMAPI context is seen from PMCD.
 
-sampledso.percontext.control.start - sample.percontext.control.end
+sampledso.percontext.control.start - sampledso.percontext.control.end
 should equal sampledso.percontext.control.active.
 
 sampledso.percontext.control.end
 Help:
 Incremented each time PMCD closes a PMAPI context.
 
-sampledso.percontext.control.start - sample.percontext.control.end
+sampledso.percontext.control.start - sampledso.percontext.control.end
 should equal sampledso.percontext.control.active.
 
 sampledso.event.records
@@ -1291,11 +1293,11 @@ initial value of 100 thru 900.
 pmstore(1) may be used to change the values of some or all of
 the instances, but note this will also change the values of the
 metrics that share the same underlying values, i.e. sampledso.bucket,
-sampledso.part_bin, sample.bogus_bin, sample.scramble.bin
-sampledso.long.bin, sample.long.bin_ctr, sample.ulong.bin,
-sampledso.ulong.bin_ctr, sample.longlong.bin, sample.longlong.bin_ctr,
-sampledso.ulonglong.bin, sample.ulonglong.bin_ctr, sample.float.bin,
-sampledso.float.bin_ctr, sample.double.bin, sample.double.bin_ctr
+sampledso.part_bin, sampledso.bogus_bin, sampledso.scramble.bin
+sampledso.long.bin, sampledso.long.bin_ctr, sampledso.ulong.bin,
+sampledso.ulong.bin_ctr, sampledso.longlong.bin, sampledso.longlong.bin_ctr,
+sampledso.ulonglong.bin, sampledso.ulonglong.bin_ctr, sampledso.float.bin,
+sampledso.float.bin_ctr, sampledso.double.bin, sampledso.double.bin_ctr
 and sampledso.string.bin.
 
 sampledso.dupnames.two.write_me
@@ -1326,11 +1328,11 @@ initial value of 100 thru 900.
 pmstore(1) may be used to change the values of some or all of
 the instances, but note this will also change the values of the
 metrics that share the same underlying values, i.e. sampledso.bucket,
-sampledso.part_bin, sample.bogus_bin, sample.scramble.bin
-sampledso.long.bin, sample.long.bin_ctr, sample.ulong.bin,
-sampledso.ulong.bin_ctr, sample.longlong.bin, sample.longlong.bin_ctr,
-sampledso.ulonglong.bin, sample.ulonglong.bin_ctr, sample.float.bin,
-sampledso.float.bin_ctr, sample.double.bin, sample.double.bin_ctr
+sampledso.part_bin, sampledso.bogus_bin, sampledso.scramble.bin
+sampledso.long.bin, sampledso.long.bin_ctr, sampledso.ulong.bin,
+sampledso.ulong.bin_ctr, sampledso.longlong.bin, sampledso.longlong.bin_ctr,
+sampledso.ulonglong.bin, sampledso.ulonglong.bin_ctr, sampledso.float.bin,
+sampledso.float.bin_ctr, sampledso.double.bin, sampledso.double.bin_ctr
 and sampledso.string.bin.
 
 sampledso.dupnames.three.write_me
@@ -1346,11 +1348,11 @@ initial value of 100 thru 900.
 pmstore(1) may be used to change the values of some or all of
 the instances, but note this will also change the values of the
 metrics that share the same underlying values, i.e. sampledso.bucket,
-sampledso.part_bin, sample.bogus_bin, sample.scramble.bin
-sampledso.long.bin, sample.long.bin_ctr, sample.ulong.bin,
-sampledso.ulong.bin_ctr, sample.longlong.bin, sample.longlong.bin_ctr,
-sampledso.ulonglong.bin, sample.ulonglong.bin_ctr, sample.float.bin,
-sampledso.float.bin_ctr, sample.double.bin, sample.double.bin_ctr
+sampledso.part_bin, sampledso.bogus_bin, sampledso.scramble.bin
+sampledso.long.bin, sampledso.long.bin_ctr, sampledso.ulong.bin,
+sampledso.ulong.bin_ctr, sampledso.longlong.bin, sampledso.longlong.bin_ctr,
+sampledso.ulonglong.bin, sampledso.ulonglong.bin_ctr, sampledso.float.bin,
+sampledso.float.bin_ctr, sampledso.double.bin, sampledso.double.bin_ctr
 and sampledso.string.bin.
 
 sampledso.dupnames.four.colour
@@ -1376,11 +1378,11 @@ initial value of 100 thru 900.
 pmstore(1) may be used to change the values of some or all of
 the instances, but note this will also change the values of the
 metrics that share the same underlying values, i.e. sampledso.bucket,
-sampledso.part_bin, sample.bogus_bin, sample.scramble.bin
-sampledso.long.bin, sample.long.bin_ctr, sample.ulong.bin,
-sampledso.ulong.bin_ctr, sample.longlong.bin, sample.longlong.bin_ctr,
-sampledso.ulonglong.bin, sample.ulonglong.bin_ctr, sample.float.bin,
-sampledso.float.bin_ctr, sample.double.bin, sample.double.bin_ctr
+sampledso.part_bin, sampledso.bogus_bin, sampledso.scramble.bin
+sampledso.long.bin, sampledso.long.bin_ctr, sampledso.ulong.bin,
+sampledso.ulong.bin_ctr, sampledso.longlong.bin, sampledso.longlong.bin_ctr,
+sampledso.ulonglong.bin, sampledso.ulonglong.bin_ctr, sampledso.float.bin,
+sampledso.float.bin_ctr, sampledso.double.bin, sampledso.double.bin_ctr
 and sampledso.string.bin.
 
 sampledso.dupnames.five.bucket
@@ -1397,7 +1399,7 @@ sampledso.part, but half of the instances are missing.
 
 sampledso.dupnames.five.long_bin
 Help:
-like sample.bin but type 32
+like sampledso.bin but type 32
 
 sampledso.negative.ctr.m_32
 Help:
@@ -1582,7 +1584,7 @@ Defaults to 10, but maybe changed with pmstore(1).
 
 sampledso.updown.control.mode
 Help:
-1 if sampledso.obs.updown in incrementing, -1 if sample.obs.updown is
+1 if sampledso.obs.updown in incrementing, -1 if sampledso.obs.updown is
 decrementing.
 
 Defaults to 1, but maybe changed with pmstore(1).
@@ -1660,6 +1662,18 @@ sampledso.power.microwatt
 Help:
 All sampledso.power.* metrics share the same power, but the value can be
 changed with pmstore(1).
+
+sampledso.volatile.control
+Help:
+
+When sampledso.volatile.control is 0, sampledso.volatile.metric is the
+root of a dynamic subtree in the PMNS, otherwise this metric is
+a simple singular metric.
+
+pmstore(1) may be used to change the value of this metric.
+
+sampledso.volatile.metric
+Full Help: Error: No PMCD agent for domain of request
 --- help.c case 3 ---
 
 sample.seconds

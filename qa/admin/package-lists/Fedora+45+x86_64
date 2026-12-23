@@ -22,7 +22,6 @@ chan
 chan-devel
 clang
 coreutils
-cppcheck
 cronie
 curl
 cyrus-sasl

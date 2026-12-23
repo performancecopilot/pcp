@@ -19,7 +19,7 @@
 \f3pmsignal\f1 \- send a signal to one or more processes
 .SH SYNOPSIS
 \f3$PCP_BINADM_DIR/pmsignal\f1
-[\f3\-alnp\f1]
+[\f3\-adlnp\f1]
 [\f3\-s\f1 \fIsignal\fR]
 [\f2PID\f1 ...|\f2name\f1 ...]
 .SH DESCRIPTION
@@ -48,11 +48,6 @@ In the
 case, process identifiers are extracted from files in the $PCP_RUN_DIR
 directory where file names are matched on \f2name\f1.pid.
 .PP
-The
-.B \-n
-option reports the list of process identifiers that would have been
-signalled, but no signals are actually sent.
-.PP
 If a
 .I signal
 is not specified, then the TERM signal will be sent.
@@ -74,11 +69,17 @@ The available command line options are:
 \fB\-a\fR, \fB\-\-all\fR
 Send signal to all named processes.
 .TP
+\fB\-d\fR, \fB\-\-debug\fR
+Enable debugging
+and in particular report the
+list if target PIDs as it is assembled.
+.TP
 \fB\-l\fR, \fB\-\-list\fR
 List supported signals.
 .TP
 \fB\-n\fR, \fB\-\-dry\-run\fR
-List processes that would be affected.
+Show commands that would be executed but do not execute them,
+so no signals are sent.
 .TP
 \fB\-p\fR, \fB\-\-program\fR
 Extract programs from PCP runtime PID files.

@@ -194,7 +194,7 @@ endmetrics(void)
     metric_t		*mp;
     pmValueSet		*vsp;
 
-    if (metric_cnt < 0) {
+    if (metric_cnt <= 0) {
 	if (connected())
 	    fputs("Logging statement ignored due to error(s)\n", stderr);
 	goto done;
@@ -272,7 +272,10 @@ addmetric(const char *name)
 
     /* Cast const away as pmLookUpName should not modify name */
     if ((sts = pmLookupName(1, &name, &pmid)) < 0) {
-	metric_cnt = sts;
+	fprintf(stderr, "Warning: skipping unavailable metric \"%s\": %s\n", name, pmErrStr(sts));
+	/* skip names that don't have a PMID, other errors are more serious */
+	if (sts != PM_ERR_NAME)
+	    metric_cnt = sts;
 	return;
     }
 
@@ -343,7 +346,7 @@ addinst(char *name, int instid)
     static int	done_inst_msg = 0;
 
     /* don't try to add instances if one more metrics were erroneous */
-    if (metric_cnt < 0)
+    if (metric_cnt <= 0 || n_selected == 0)
 	return;
 
     had_insts = 1;

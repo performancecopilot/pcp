@@ -199,6 +199,8 @@ PMID: 30.0.3 (sampledso.milliseconds)
 2 sampledso.updown.control.reset
 2 sampledso.updown.control.step
 2 sampledso.updown.obs
+2 sampledso.volatile.control
+2 sampledso.volatile.metric
 2 sampledso.voltage.microvolt
 2 sampledso.voltage.millivolt
 2 sampledso.voltage.volt
@@ -401,6 +403,8 @@ Error: pmTrimNameSpace: PMNS not accessible
 2 sampledso.updown.control.reset
 2 sampledso.updown.control.step
 2 sampledso.updown.obs
+2 sampledso.volatile.control
+2 sampledso.volatile.metric
 2 sampledso.voltage.microvolt
 2 sampledso.voltage.millivolt
 2 sampledso.voltage.volt
@@ -589,6 +593,8 @@ Error: pmTrimNameSpace: PMNS not accessible
 0 sampledso.updown.control.reset
 0 sampledso.updown.control.step
 0 sampledso.updown.obs
+0 sampledso.volatile.control
+0 sampledso.volatile.metric
 0 sampledso.voltage.microvolt
 0 sampledso.voltage.millivolt
 0 sampledso.voltage.volt
@@ -776,6 +782,8 @@ Error: pmTrimNameSpace: PMNS not accessible
 1 sampledso.updown.control.reset
 1 sampledso.updown.control.step
 1 sampledso.updown.obs
+1 sampledso.volatile.control
+1 sampledso.volatile.metric
 1 sampledso.voltage.microvolt
 1 sampledso.voltage.millivolt
 1 sampledso.voltage.volt
@@ -963,6 +971,8 @@ Error: pmTrimNameSpace: PMNS not accessible
 2 sampledso.updown.control.reset
 2 sampledso.updown.control.step
 2 sampledso.updown.obs
+2 sampledso.volatile.control
+2 sampledso.volatile.metric
 2 sampledso.voltage.microvolt
 2 sampledso.voltage.millivolt
 2 sampledso.voltage.volt
@@ -1151,6 +1161,8 @@ Error: pmTrimNameSpace: PMNS not accessible
 0 sampledso.updown.control.reset
 0 sampledso.updown.control.step
 0 sampledso.updown.obs
+0 sampledso.volatile.control
+0 sampledso.volatile.metric
 0 sampledso.voltage.microvolt
 0 sampledso.voltage.millivolt
 0 sampledso.voltage.volt
@@ -1338,6 +1350,8 @@ Error: pmTrimNameSpace: PMNS not accessible
 1 sampledso.updown.control.reset
 1 sampledso.updown.control.step
 1 sampledso.updown.obs
+1 sampledso.volatile.control
+1 sampledso.volatile.metric
 1 sampledso.voltage.microvolt
 1 sampledso.voltage.millivolt
 1 sampledso.voltage.volt
@@ -1525,6 +1539,8 @@ Error: pmTrimNameSpace: PMNS not accessible
 2 sampledso.updown.control.reset
 2 sampledso.updown.control.step
 2 sampledso.updown.obs
+2 sampledso.volatile.control
+2 sampledso.volatile.metric
 2 sampledso.voltage.microvolt
 2 sampledso.voltage.millivolt
 2 sampledso.voltage.volt
@@ -1764,6 +1780,8 @@ Error: pmTrimNameSpace: Attempt to use an illegal context
 0 sampledso.updown.control.reset
 0 sampledso.updown.control.step
 0 sampledso.updown.obs
+0 sampledso.volatile.control
+0 sampledso.volatile.metric
 0 sampledso.voltage.microvolt
 0 sampledso.voltage.millivolt
 0 sampledso.voltage.volt
@@ -1951,6 +1969,8 @@ Error: pmTrimNameSpace: Attempt to use an illegal context
 1 sampledso.updown.control.reset
 1 sampledso.updown.control.step
 1 sampledso.updown.obs
+1 sampledso.volatile.control
+1 sampledso.volatile.metric
 1 sampledso.voltage.microvolt
 1 sampledso.voltage.millivolt
 1 sampledso.voltage.volt
@@ -2138,6 +2158,8 @@ Error: pmTrimNameSpace: Attempt to use an illegal context
 2 sampledso.updown.control.reset
 2 sampledso.updown.control.step
 2 sampledso.updown.obs
+2 sampledso.volatile.control
+2 sampledso.volatile.metric
 2 sampledso.voltage.microvolt
 2 sampledso.voltage.millivolt
 2 sampledso.voltage.volt
@@ -2326,6 +2348,8 @@ Error: pmTrimNameSpace: Attempt to use an illegal context
 0 sampledso.updown.control.reset
 0 sampledso.updown.control.step
 0 sampledso.updown.obs
+0 sampledso.volatile.control
+0 sampledso.volatile.metric
 0 sampledso.voltage.microvolt
 0 sampledso.voltage.millivolt
 0 sampledso.voltage.volt
@@ -2513,6 +2537,8 @@ Error: pmTrimNameSpace: Attempt to use an illegal context
 1 sampledso.updown.control.reset
 1 sampledso.updown.control.step
 1 sampledso.updown.obs
+1 sampledso.volatile.control
+1 sampledso.volatile.metric
 1 sampledso.voltage.microvolt
 1 sampledso.voltage.millivolt
 1 sampledso.voltage.volt
@@ -2700,6 +2726,8 @@ Error: pmTrimNameSpace: Attempt to use an illegal context
 2 sampledso.updown.control.reset
 2 sampledso.updown.control.step
 2 sampledso.updown.obs
+2 sampledso.volatile.control
+2 sampledso.volatile.metric
 2 sampledso.voltage.microvolt
 2 sampledso.voltage.millivolt
 2 sampledso.voltage.volt

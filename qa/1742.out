@@ -8,4 +8,4 @@ hinv.ncpu
 mmv.control.files
     value INTEGER
 === pmcd metrics absent from local.root PMNS ===
-Error: METRIC: Unknown metric name
+Error: pmcd.version: Unknown metric name

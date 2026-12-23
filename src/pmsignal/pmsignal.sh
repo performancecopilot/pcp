@@ -30,8 +30,9 @@ cat > $tmp/usage << EOF
 
 Options:
   -a,--all          send signal to all named processes (killall mode)
+  -d,--debug        extra debugging output (especially target PID lists)
   -l,--list         list available signals
-  -n,--dry-run      list processes that would be affected
+  -n,--dry-run      show commands that would be executed, but do not execute them
   -p,--program      extract process identifiers from $PCP_RUN_DIR programs
   -s=N,--signal=N   signal to send ($sigs)"
   --help
@@ -161,6 +162,7 @@ fi
 signal=TERM
 pmsignal=""
 aflag=false
+debug=false
 lflag=false
 nflag=false
 pflag=false
@@ -174,6 +176,7 @@ do
     case "$1"
     in
 	-a)	aflag=true ;;
+	-d)	debug=true ;;
 	-l)	lflag=true ;;
 	-n)	nflag=true ;;
 	-p)	pflag=true ;;
@@ -203,7 +206,7 @@ then
     for name in "$@"; do
 	program=`basename "$name"`
 	pidlist=`_get_pids_by_name -a "$program" | tr '\012' ' '`
-	$nflag && echo "pidlist=$pidlist"
+	$debug && echo "pidlist=$pidlist"
 	if [ -n "$pidlist" ]
 	then
 	    # matched at least one process
@@ -228,7 +231,7 @@ then
     for name in "$@"; do
 	program=`basename "$name"`
 	pidlist=`cat "$PCP_RUN_DIR/${program}.pid" 2>/dev/null`
-	$nflag && echo "pidlist=$pidlist"
+	$debug && echo "pidlist=$pidlist"
 	if [ -n "$pidlist" ]
 	then
 	    # matched at least one process

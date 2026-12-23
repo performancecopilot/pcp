@@ -517,6 +517,8 @@ sampledso.power.kilowatt
 sampledso.power.watt
 sampledso.power.milliwatt
 sampledso.power.microwatt
+sampledso.volatile.control
+sampledso.volatile.metric
 sampledso.one
 sampledso.suba.two
 sampledso.suba.three
@@ -769,6 +771,8 @@ sampledso.power.kilowatt
 sampledso.power.watt
 sampledso.power.milliwatt
 sampledso.power.microwatt
+sampledso.volatile.control
+sampledso.volatile.metric
 sampledso.one
 sampledso.suba.two
 sampledso.suba.three
@@ -827,6 +831,7 @@ pmNameAll(sampledso.ghosts): Unknown or illegal metric identifier
 30.0.48 alias sampledso.dupnames.five.bucket and sampledso.bucket
 30.0.50 alias sampledso.dupnames.five.part_bin and sampledso.part_bin
 30.0.103 alias sampledso.dupnames.five.long_bin and sampledso.long.bin
+pmNameAll(sampledso.volatile.metric): Unknown or illegal metric identifier
 
 === -L sampledso.one.bad ===
 Error: sampledso.one.bad: Unknown metric name

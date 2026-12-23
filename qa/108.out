@@ -17,6 +17,7 @@ sample.bad.unknown: Unknown or illegal metric identifier
 sample.bad.nosupport: Not Supported
 sample.bad.novalues: No value(s) available
 sample.bad.fetch.again: Try again. Information not currently available
+sample.volatile.metric: pmLookupName: Unknown metric name
 sample.event.type: No value(s) available
 sample.event.param_32: No value(s) available
 sample.event.param_u32: No value(s) available
@@ -50,6 +51,7 @@ sampledso.bad.unknown: Unknown or illegal metric identifier
 sampledso.bad.nosupport: Not Supported
 sampledso.bad.novalues: No value(s) available
 sampledso.bad.fetch.again: Try again. Information not currently available
+sampledso.volatile.metric: pmLookupName: Unknown metric name
 sampledso.event.type: No value(s) available
 sampledso.event.param_32: No value(s) available
 sampledso.event.param_u32: No value(s) available

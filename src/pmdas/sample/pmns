@@ -90,6 +90,7 @@ sample {
     voltage
     current
     power
+    volatile
 }
 
 sample.long {
@@ -406,3 +407,7 @@ sample.power {
     microwatt		SAMPLE:0:184
 }
 
+sample.volatile {
+    control		SAMPLE:0:185
+    metric		SAMPLE:*:*
+}

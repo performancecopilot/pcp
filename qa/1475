@@ -27,10 +27,15 @@ _pmdabpf_tryload $tmp.conf
 _cleanup()
 {
     cd $here
-    _pmdabpf_cleanup
+    if $need_clean
+    then
+	_pmdabpf_cleanup
+	need_clean=false
+    fi
     $sudo rm -rf $tmp $tmp.*
 }
 
+need_clean=true
 _prepare_pmda bpf
 trap "_cleanup; exit \$status" 0 1 2 3 15
 _stop_auto_restart pmcd
@@ -38,6 +43,8 @@ _stop_auto_restart pmcd
 # real QA test starts here
 _pmdabpf_install $tmp.conf
 _pmdabpf_wait_for_metric
+
+_triage_wait_point "bpf PMDA setup, waiting for mount/umount activity"
 
 # Generate system activity for the CO-RE mountsnoop module
 $sudo umount /no/such/dir >>$seq_full 2>&1

@@ -62,7 +62,7 @@ src/mmv_nostats notest-$$ &
 pid2=$!
 src/mmv_simple simple-$$ &
 pid3=$!
-src/mmv2_genstats test2-$$ &
+src/mmv2_genstats -c 20 test2-$$ &
 pid4=$!
 src/mmv2_nostats notest2-$$ &
 pid5=$!

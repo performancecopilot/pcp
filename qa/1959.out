@@ -1,0 +1,33 @@
+QA output created by 1959
+mmv.foo.strings PMID: 70.1.6
+mmv.foo.string PMID: 70.1.5
+mmv.foo.interval PMID: 70.1.4
+mmv.foo.indom PMID: 70.1.3
+mmv.foo.discrete PMID: 70.1.2
+mmv.foo.counter PMID: 70.1.1
+mmv.control.metrics PMID: 70.0.3
+mmv.control.files PMID: 70.0.2
+mmv.control.debug PMID: 70.0.1
+mmv.control.reload PMID: 70.0.0
+mmv.foo.strings PMID: 70.1.6
+mmv.foo.string PMID: 70.1.5
+mmv.foo.interval PMID: 70.1.4
+mmv.foo.indom PMID: 70.1.3
+mmv.foo.discrete PMID: 70.1.2
+mmv.foo.counter PMID: 70.1.1
+mmv.bar.strings PMID: 70.2.6
+mmv.bar.string PMID: 70.2.5
+mmv.bar.interval PMID: 70.2.4
+mmv.bar.indom PMID: 70.2.3
+mmv.bar.discrete PMID: 70.2.2
+mmv.bar.counter PMID: 70.2.1
+mmv.control.metrics PMID: 70.0.3
+mmv.control.files PMID: 70.0.2
+mmv.control.debug PMID: 70.0.1
+mmv.control.reload PMID: 70.0.0
+Looking for mmv.foo and mmv.bar in same pmResult ...
+6
+Looking for sample.long.ten and mmv.bar in same pmResult ...
+0
+Looking for sample.long.hundred and mmv.bar in same pmResult ...
+0
