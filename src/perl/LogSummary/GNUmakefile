@@ -32,7 +32,7 @@ INSTALLER_OPTIONS = DESTDIR=$$DIST_ROOT
 
 PERLMAKE = $(MAKE)
 
-Makefile: COPYING Makefile.PL
+Makefile: COPYING Makefile.PL $(TOPDIR)/src/include/builddefs
 	$(call PERL_MAKE_MAKEFILE)
 
 COPYING:
