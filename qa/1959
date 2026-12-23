@@ -84,7 +84,10 @@ sleep 3
 wait
 
 ( cat $tmp.pmlogger.log; echo ) >>$seq_full
-pmlogdump $tmp mmv.foo mmv.bar 2>&1 | tee $seq_full >$tmp.dump
+pmlogdump $tmp mmv.foo mmv.bar 2>&1 | tee -a $seq_full >$tmp.dump
+# add sentinal for awk
+#
+echo "07:42:18.466902033 6 metrics" >>$tmp.dump
 
 cat <<End-of-File | while read m1 m2
 mmv.foo mmv.bar
@@ -112,6 +115,5 @@ END	{ print matched }'
 
 done
 
-
 # success, all done
-    exit
+exit

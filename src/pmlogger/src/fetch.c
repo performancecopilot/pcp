@@ -147,6 +147,8 @@ myFetch(int numpmid, pmID pmidlist[], __pmResult **result)
 			fprintf(stderr, "__pmGetPDU: bad PDU_RESULT\n");
 		    else if (n < 0)
 			fprintf(stderr, "__pmGetPDU: Error: %s\n", pmErrStr(n));
+		    else if (n == 0)
+			fprintf(stderr, "__pmGetPDU: End of File\n");
 		    else
 			fprintf(stderr, "%s PDU\n", __pmPDUTypeStr(n));
 		}
