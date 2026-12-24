@@ -205,4 +205,8 @@ PMU name: software
  event name: page-faults
  event name: task-clock
 17 events found
+===== test_unconfigured_dynamic_events ====
+===== test_derived_disabled_source ====
+===== test_derived_source_opened_late ====
+===== test_preopen_dynamic_events ====
 Unit tests Passed

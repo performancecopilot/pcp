@@ -37,6 +37,20 @@ void test_init()
     assert(nevents == 2);
     assert(data != NULL);
 
+    /* Enabling an already opened counter must not open it again, even if
+     * the user has temporarily switched it off.
+     */
+    int opens = n_perf_event_open_calls;
+    int instances = data[0].ninstances;
+    assert(perf_counter_open_late(h, 0) == instances);
+    assert(perf_counter_set_user_enabled(h, 0, 0) == 0);
+    assert(perf_counter_open_late(h, 0) == instances);
+    assert(!perf_counter_get_user_enabled(h, 0));
+    assert(n_perf_event_open_calls == opens);
+    assert(perf_counter_set_user_enabled(h, 0, 1) == 0);
+    assert(perf_counter_open_late(h, -1) == -E_PERFEVENT_LOGIC);
+    assert(perf_counter_open_late(h, nevents) == -E_PERFEVENT_LOGIC);
+
     /* Check that the data and pdata buffer gets reused in the next call to perf_get */
 
     perf_counter *olddata = data;
@@ -1221,6 +1235,176 @@ void test_parse_hv_gpci_events(void)
     assert(ev_count == (8 + 9));
 }
 
+void test_unconfigured_dynamic_events(void)
+{
+    const char *fixtures[] = {
+        "./fakefs/syspmu_multinode",
+        "./fakefs/syspmu_core",
+        "./fakefs/syspmu_hvgpci",
+        "./fakefs/syspmu"
+    };
+    int counts[] = { 2, 6, 8, 5 };
+    struct pmcsetting unrelated = { .name = "software.cpu-clock" };
+    struct pmu *pmus, *pmu;
+    struct pmu_event *event;
+    int i, pass, count;
+
+    printf(" ===== %s ====\n", __FUNCTION__);
+
+    for (i = 0; i < sizeof(fixtures) / sizeof(fixtures[0]); i++) {
+        setenv("SYSFS_PREFIX", fixtures[i], 1);
+        /* Both an empty configuration and one selecting only another PMU
+         * must leave unresolved events unavailable without losing the PMU.
+         */
+        for (pass = 0; pass < 2; pass++) {
+            pmus = NULL;
+            count = 0;
+            assert(init_dynamic_events(&pmus, pass ? &unrelated : NULL) == 0);
+            for (pmu = pmus; pmu; pmu = pmu->next) {
+                for (event = pmu->ev; event; event = event->next) {
+                    if (!strcmp(pmu->name, "software")) {
+                        assert(event->config_valid);
+                        continue;
+                    }
+                    count++;
+                    if (i == 3) {
+                        /* Fully specified, unlisted events remain usable. */
+                        assert(event->config_valid);
+                    } else {
+                        assert(!event->config_valid);
+                        assert(event->config == 0);
+                        assert(event->config1 == 0);
+                        assert(event->config2 == 0);
+                    }
+                }
+            }
+            assert(count == counts[i]);
+            cleanup_pmu_list(pmus);
+        }
+    }
+    unsetenv("SYSFS_PREFIX");
+}
+
+void test_derived_disabled_source(void)
+{
+    perfhandle_t *h;
+    perf_counter *data = NULL;
+    perf_derived_counter *derived = NULL;
+    perf_counter *source, *other;
+    int size = 0, derivedsize = 0, idx, ninstances;
+
+    printf(" ===== %s ====\n", __FUNCTION__);
+    wrap_sysconf_override = 1;
+    wrap_sysconf_retcode = 1;
+    h = perf_event_create("config/test_derived_counters.txt");
+    assert(h != NULL);
+    assert(perf_get(h, &data, &size, &derived, &derivedsize) > 0);
+    assert(derivedsize == 2);
+
+    source = derived[0].counter_list->counter;
+    other = derived[0].counter_list->next->counter;
+    idx = source - data;
+    ninstances = source->ninstances;
+    /* The mock reads zero deltas, so seed accumulated counts to exercise
+     * combining an advancing input with a disabled input's cached value.
+     */
+    source->data[0].value = 10;
+    other->data[0].value = 20;
+    assert(perf_get(h, &data, &size, &derived, &derivedsize) > 0);
+    assert(!derived[0].counter_disabled);
+    assert(derived[0].data[0].value == 30);
+
+    assert(perf_counter_set_user_enabled(h, idx, 0) == 0);
+    other->data[0].value = 25;
+    assert(perf_get(h, &data, &size, &derived, &derivedsize) > 0);
+    assert(source->counter_disabled);
+    assert(derived[0].counter_disabled);
+    assert(derived[0].data[0].value == 30);
+    assert(!derived[1].counter_disabled);
+    assert(source->ninstances == ninstances);
+
+    assert(perf_counter_set_user_enabled(h, idx, 1) == 0);
+    assert(perf_get(h, &data, &size, &derived, &derivedsize) > 0);
+    assert(!source->counter_disabled);
+    assert(!derived[0].counter_disabled);
+    assert(derived[0].data[0].value == 35);
+
+    perf_event_destroy(h);
+    perf_counter_destroy(data, size, derived, derivedsize);
+    wrap_sysconf_override = 0;
+}
+
+void test_derived_source_opened_late(void)
+{
+    perfhandle_t *h;
+    perf_counter *data = NULL, *source;
+    perf_derived_counter *derived = NULL;
+    int size = 0, derivedsize = 0, idx;
+
+    printf(" ===== %s ====\n", __FUNCTION__);
+    setenv("SYSFS_PREFIX", "./fakefs/syspmu", 1);
+    h = perf_event_create("config/test_derived_late_open.txt");
+    assert(h != NULL);
+    assert(perf_get(h, &data, &size, &derived, &derivedsize) > 0);
+    assert(derivedsize == 1);
+    assert(derived[0].counter_disabled);
+    assert(derived[0].ninstances == 0);
+
+    source = derived[0].counter_list->counter;
+    idx = source - data;
+    assert(perf_counter_open_late(h, idx) > 0);
+    assert(perf_counter_set_user_enabled(h, idx, 1) == 0);
+    assert(perf_get(h, &data, &size, &derived, &derivedsize) > 0);
+    assert(!derived[0].counter_disabled);
+    assert(derived[0].ninstances == source->ninstances);
+
+    /* The mock reads zero deltas, so seed the accumulated counts. */
+    source->data[0].value = 10;
+    derived[0].counter_list->next->counter->data[0].value = 20;
+    assert(perf_get(h, &data, &size, &derived, &derivedsize) > 0);
+    assert(derived[0].data[0].value == 30);
+
+    perf_event_destroy(h);
+    perf_counter_destroy(data, size, derived, derivedsize);
+    unsetenv("SYSFS_PREFIX");
+}
+
+void test_preopen_dynamic_events(void)
+{
+    perfhandle_t *h;
+    perf_counter *data;
+    perf_derived_counter *derived = NULL;
+    int size, derivedsize = 0, exhausted, configured, i;
+    const int cpus_per_event = 4;
+
+    printf(" ===== %s ====\n", __FUNCTION__);
+    setenv("SYSFS_PREFIX", "./fakefs/syspmu", 1);
+    perf_set_preopen(1);
+
+    for (exhausted = 0; exhausted < 2; exhausted++) {
+        init_mock();
+        /* leave only enough file descriptors for the configured event */
+        for (i = cpus_per_event; exhausted && i < RETURN_VALUES_COUNT; i++)
+            perf_event_open_retvals[i] = -1;
+
+        data = NULL;
+        size = 0;
+        h = perf_event_create("config/test_preopen.txt");
+        assert(h != NULL);
+        assert(perf_get(h, &data, &size, &derived, &derivedsize) == cpus_per_event);
+        for (i = 0; i < size; i++) {
+            configured = !strcmp(data[i].name, "pmu2.cm_event3");
+            assert(perf_counter_get_user_enabled(h, i) == configured);
+            assert((data[i].ninstances > 0) == (configured || !exhausted));
+        }
+        perf_event_destroy(h);
+        perf_counter_destroy(data, size, derived, derivedsize);
+    }
+
+    perf_set_preopen(0);
+    unsetenv("SYSFS_PREFIX");
+}
+
 int runtest(int n)
 {
     init_mock();
@@ -1339,6 +1523,18 @@ int runtest(int n)
 	case 36:
 	    test_parse_hv_gpci_events();
 	    break;
+        case 37:
+            test_unconfigured_dynamic_events();
+            break;
+        case 38:
+            test_derived_disabled_source();
+            break;
+        case 39:
+            test_derived_source_opened_late();
+            break;
+        case 40:
+            test_preopen_dynamic_events();
+            break;
         default:
             ret = -1;
     }

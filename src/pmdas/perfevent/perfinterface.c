@@ -53,6 +53,19 @@ const char *perf_strerror(int err)
     return ret;
 }
 
+/* When set, every dynamic event discovered in sysfs is opened during setup,
+ * not just those listed in the [dynamic] section of the configuration file.
+ * Such events are opened in the disabled state so that they can later be
+ * enabled with pmStore(3) without needing the privileges that the PMDA has
+ * dropped by then.
+ */
+static int perf_preopen_all;
+
+void perf_set_preopen(int preopen)
+{
+    perf_preopen_all = preopen;
+}
+
 static void free_eventcpuinfo(eventcpuinfo_t *del)
 {
     if(NULL == del)
@@ -81,6 +94,7 @@ static void free_event(event_t *del)
 
     free(del->info);
     free(del->name);
+    free(del->cpuarr);
 }
 
 static void free_perfdata(perfdata_t *del)
@@ -575,7 +589,12 @@ static int perf_setup_event(perfdata_t *inst, const char *eventname,
     }
 
     event_t *curr = events + nevents;
+
+    /* the memory came from realloc(), so nothing in it is valid yet */
+    memset(curr, 0, sizeof *curr);
     curr->name = strdup(eventname);
+    curr->disable_event = 1;
+    curr->user_enabled = 1;
     curr->info = malloc( (sizeof *(curr->info)) * ncpus );
     curr->ncpus = 0;
 
@@ -684,6 +703,106 @@ static int perf_setup_event(perfdata_t *inst, const char *eventname,
     return ret;
 }
 
+/* \brief open every configured cpu for an event from its stashed encoding.
+ *
+ * This is used both during setup and, on a best effort basis, when a counter
+ * that was discovered but not configured is enabled at runtime via pmStore.
+ * The event is opened in the disabled state; perf_counter_enable() is what
+ * actually starts it counting.
+ *
+ * Idempotent: an event which already has open file descriptors is left alone.
+ *
+ * \returns the number of cpus opened, or a negative E_PERFEVENT_* code.
+ */
+static int event_stash_open(event_t *ev, int quiet)
+{
+    int i;
+
+    if(ev->ncpus > 0)
+    {
+        return ev->ncpus;
+    }
+
+    if(NULL == ev->cpuarr || ev->ncpus_configured <= 0)
+    {
+        return -E_PERFEVENT_LOGIC;
+    }
+
+    ev->info = calloc(ev->ncpus_configured, sizeof *(ev->info));
+    if(NULL == ev->info)
+    {
+        return -E_PERFEVENT_REALLOC;
+    }
+
+    for(i = 0; i < ev->ncpus_configured; ++i)
+    {
+        eventcpuinfo_t *info = &ev->info[ev->ncpus];
+
+        memset(info, 0, sizeof *info);
+        info->fd = -1;
+        info->cpu = ev->cpuarr[i];
+        info->type = EVENT_TYPE_PERF;
+        info->hw.type = ev->pmu_type;
+        info->hw.size = sizeof(info->hw);
+        info->hw.config = ev->config;
+        info->hw.config1 = ev->config1;
+        info->hw.config2 = ev->config2;
+        info->hw.disabled = 1;
+        info->hw.read_format = PERF_FORMAT_TOTAL_TIME_ENABLED | PERF_FORMAT_TOTAL_TIME_RUNNING;
+
+        info->fd = perf_event_open(&info->hw, -1, info->cpu, -1, 0);
+        if(info->fd == -1)
+        {
+            if(!quiet || pmDebugOptions.appl0)
+            {
+                fprintf(stderr, "perf_event_open failed on cpu%d for \"%s\": %s\n",
+                        info->cpu, ev->name, strerror(errno) );
+            }
+            continue;
+        }
+
+        ++(ev->ncpus);
+    }
+
+    if(ev->ncpus == 0)
+    {
+        free(ev->info);
+        ev->info = NULL;
+        return -E_PERFEVENT_RUNTIME;
+    }
+
+    ev->disable_event = 0;
+    if(pmDebugOptions.appl0)
+    {
+        fprintf(stderr, "event_stash_open: \"%s\" opened on %d of %d cpus\n",
+                ev->name, ev->ncpus, ev->ncpus_configured);
+    }
+    return ev->ncpus;
+}
+
+/*
+ * Open the events that were discovered but not configured, so that they are
+ * ready for pmStore, and leave them disabled.  The configured events must be
+ * open already: they have the first call on the file descriptors.
+ */
+static void preopen_unconfigured_events(event_t *events, int nevents)
+{
+    int i, failed = 0, error = 0;
+
+    for (i = 0; i < nevents; i++) {
+        if (events[i].user_enabled || events[i].ncpus_configured == 0)
+            continue;
+        if (event_stash_open(&events[i], 1) < 0) {
+            error = errno;
+            failed++;
+        }
+    }
+
+    if (failed)
+        pmNotifyErr(LOG_WARNING, "unable to open %d unconfigured events, last error: %s\n",
+                    failed, strerror(error));
+}
+
 /*
  * Setup the dynamic events
  */
@@ -691,7 +810,7 @@ static int perf_setup_dynamic_events(perfdata_t *inst,
 				     pmcsetting_t *dynamic_setting,
 				     struct pmu *pmu_list)
 {
-    int i, ncpus, ret = 0, *cpuarr = NULL, nevents = inst->nevents, *cpumask = NULL;
+    int ncpus, ret = 0, *cpuarr = NULL, nevents = inst->nevents, *cpumask = NULL;
     event_t *evp, *events = inst->events;
     archinfo_t *archinfo = inst->archinfo;
     struct pmu *pmu_ptr;
@@ -751,64 +870,49 @@ static int perf_setup_dynamic_events(perfdata_t *inst,
 		}
 	    }
             event_t *curr = events + nevents;
+
+            /* the memory came from realloc(), so nothing in it is valid yet */
+            memset(curr, 0, sizeof *curr);
             curr->name = strdup(eventname);
+            curr->disable_event = 1;
+            curr->pmu_type = pmu_ptr->type;
+            curr->config = event_ptr->config;
+            curr->config1 = event_ptr->config1;
+            curr->config2 = event_ptr->config2;
 
-            curr->disable_event = disable_event;
-            if (disable_event) {
-                ++nevents;
-                ret = 0;
-                continue;
-            }
-            curr->info = calloc(ncpus, sizeof *(curr->info));
-            curr->ncpus = 0;
-
-            eventcpuinfo_t *info = &curr->info[0];
-
-            for(i = 0; i < ncpus; ++i) {
-                memset(info, 0, sizeof *info);
-                info->fd = -1;
-                info->cpu = cpuarr[i];
-                info->type = EVENT_TYPE_PERF;
-                info->hw.size = sizeof(info->hw);
-
-                pfm_perf_encode_arg_t arg;
-                memset(&arg, 0, sizeof(arg));
-
-                info->idx = arg.idx;
-
-                info->hw.type = pmu_ptr->type;
-                info->hw.size = sizeof(info->hw);
-                info->hw.config = event_ptr->config;
-                info->hw.config1 = event_ptr->config1;
-                info->hw.config2 = event_ptr->config2;
-                info->hw.disabled = 1;
-                info->hw.read_format = PERF_FORMAT_TOTAL_TIME_ENABLED | PERF_FORMAT_TOTAL_TIME_RUNNING;
-
-                info->fd = perf_event_open(&info->hw, -1, info->cpu, -1, 0);
-                if(info->fd == -1) {
-                    fprintf(stderr, "perf_event_open failed on cpu%d for \"%s\": %s\n",
-                            info->cpu, curr->name, strerror(errno) );
-                    free_eventcpuinfo(info);
-                    continue;
+            /* Stash the cpu placement so that an event which is not opened
+             * here can still be opened later on demand.  An event whose
+             * encoding could not be worked out is left with no cpus, so that
+             * it is never opened with a bogus config and silently reports
+             * zeroes.
+             */
+            if(event_ptr->config_valid) {
+                curr->cpuarr = malloc(ncpus * sizeof(*curr->cpuarr));
+                if(curr->cpuarr != NULL) {
+                    memcpy(curr->cpuarr, cpuarr, ncpus * sizeof(*curr->cpuarr));
+                    curr->ncpus_configured = ncpus;
                 }
-
-                /* The event was configured sucessfully */
-                ++info;
-                ++(curr->ncpus);
             }
 
             free(cpumask);
             cpumask = NULL;
 
-            if(curr->ncpus > 0) {
-                ++nevents;
-                ret = 0;
-            } else {
-                free_event(curr);
-                ret = -E_PERFEVENT_RUNTIME;
+            if (!disable_event) {
+                curr->user_enabled = 1;
+                if (event_stash_open(curr, 0) < 0) {
+                    free_event(curr);
+                    ret = -E_PERFEVENT_RUNTIME;
+                    continue;
+                }
             }
+
+            ++nevents;
+            ret = 0;
         }
     }
+
+    if (perf_preopen_all)
+        preopen_unconfigured_events(events + inst->nevents, nevents - inst->nevents);
 
     inst->events = events;
     inst->nevents = nevents;
@@ -987,41 +1091,146 @@ void perf_event_destroy(perfhandle_t *inst)
     rapl_destroy();
 }
 
+/* \brief apply the enable/disable ioctl to every open file descriptor of one
+ * event.
+ *
+ * \returns the number of file descriptors successfully switched.
+ */
+static int event_ioctl(event_t *event, int enable)
+{
+    int cpuidx, ret;
+    int n = 0;
+    int request;
+
+    if(event->disable_event)
+    {
+        /* nothing to switch: no file descriptors */
+        return 0;
+    }
+
+    request = (enable == PERF_COUNTER_ENABLE) ? PERF_EVENT_IOC_ENABLE : PERF_EVENT_IOC_DISABLE;
+
+    for(cpuidx = 0; cpuidx < event->ncpus; ++cpuidx)
+    {
+        eventcpuinfo_t *info = &event->info[cpuidx];
+
+        if( info->type == EVENT_TYPE_PERF && info->fd >= 0 )
+        {
+            ret = ioctl(info->fd, request, 0);
+            if( ret == -1 )
+            {
+                fprintf(stderr, "ioctl failed for cpu%d for \"%s\": %s\n", info->cpu, event->name, strerror(errno) );
+            }
+            else
+            {
+                ++n;
+            }
+        }
+    }
+
+    if(pmDebugOptions.appl0)
+    {
+        fprintf(stderr, "event_ioctl: \"%s\" %s on %d of %d cpus\n", event->name,
+                enable == PERF_COUNTER_ENABLE ? "enabled" : "disabled", n, event->ncpus);
+    }
+
+    return n;
+}
+
 int perf_counter_enable(perfhandle_t *inst, int enable)
 {
-    int idx, cpuidx, ret;
+    int idx;
     int n = 0;
     perfdata_t *pdata = (perfdata_t *)inst;
 
     for(idx = 0; idx < pdata->nevents; ++idx)
     {
         event_t *event = &pdata->events[idx];
+	int want;
+
 	if (event->disable_event) {
 	    ++n;
 	    continue;
 	}
 
-        for(cpuidx = 0; cpuidx < event->ncpus; ++cpuidx)
-        {
-            eventcpuinfo_t *info = &event->info[cpuidx];
+	/* a counter switched off with pmStore stays off when the global
+	 * switch is turned back on
+	 */
+	want = (enable == PERF_COUNTER_ENABLE && event->user_enabled)
+	     ? PERF_COUNTER_ENABLE : PERF_COUNTER_DISABLE;
 
-            if( info->type == EVENT_TYPE_PERF && info->fd >= 0 ) 
-            {
-                int request = (enable == PERF_COUNTER_ENABLE) ? PERF_EVENT_IOC_ENABLE : PERF_EVENT_IOC_DISABLE;
-                ret = ioctl(info->fd, request, 0);
-                if( ret == -1 )
-                {
-                    fprintf(stderr, "ioctl failed for cpu%d for \"%s\": %s\n", info->cpu, event->name, strerror(errno) );
-                }
-                else
-                {
-                    ++n;
-                }
-            }
-        }
+	n += event_ioctl(event, want);
     }
 
     return n;
+}
+
+int perf_counter_enable_one(perfhandle_t *inst, int idx, int enable)
+{
+    perfdata_t *pdata = (perfdata_t *)inst;
+
+    if(idx < 0 || idx >= pdata->nevents)
+    {
+        return -E_PERFEVENT_LOGIC;
+    }
+
+    return event_ioctl(&pdata->events[idx], enable);
+}
+
+int perf_counter_set_user_enabled(perfhandle_t *inst, int idx, int enabled)
+{
+    perfdata_t *pdata = (perfdata_t *)inst;
+
+    if(idx < 0 || idx >= pdata->nevents)
+    {
+        return -E_PERFEVENT_LOGIC;
+    }
+
+    pdata->events[idx].user_enabled = (enabled != 0);
+    return 0;
+}
+
+int perf_counter_get_user_enabled(perfhandle_t *inst, int idx)
+{
+    perfdata_t *pdata = (perfdata_t *)inst;
+
+    if(idx < 0 || idx >= pdata->nevents)
+    {
+        return 0;
+    }
+
+    return pdata->events[idx].user_enabled;
+}
+
+int perf_counter_open_late(perfhandle_t *inst, int idx)
+{
+    perfdata_t *pdata = (perfdata_t *)inst;
+    event_t *event;
+    int ret;
+
+    if(idx < 0 || idx >= pdata->nevents)
+    {
+        return -E_PERFEVENT_LOGIC;
+    }
+
+    event = &pdata->events[idx];
+    if(!event->disable_event)
+    {
+        return event->ncpus;
+    }
+
+    ret = event_stash_open(event, 1);
+    if(ret < 0)
+    {
+        /* Opening a system wide counter needs either a permissive
+         * kernel.perf_event_paranoid setting or CAP_PERFMON, and by now the
+         * PMDA is usually running as an unprivileged user.
+         */
+        pmNotifyErr(LOG_INFO, "unable to open counter \"%s\" on demand: %s\n",
+                    event->name, strerror(errno));
+    }
+
+    return ret;
 }
 
 static perf_counter *get_counter(perf_counter **counters, int size, const char *str)
@@ -1084,14 +1293,7 @@ static int perf_derived_get(perf_derived_counter **derived_counters,
                 }
                 event_list = event_list->next;
             }
-            /*
-             * For every counter in a derived_event, we have ninstances and
-             * they should match
-             */
             pdcounter[idx].counter_list = counter_list;
-            if (pdcounter[idx].counter_list != NULL)
-                pdcounter[idx].ninstances = (pdcounter[idx].counter_list)->counter->ninstances;
-            pdcounter[idx].data = calloc(pdcounter[idx].ninstances, sizeof(uint64_t));
         }
         *derived_counters = pdcounter;
         *derived_size = nderivedcounters;
@@ -1103,6 +1305,35 @@ static int perf_derived_get(perf_derived_counter **derived_counters,
         for (idx = 0; idx < nderivedcounters; idx++) {
             perf_counter_list *clist;
             perf_counter *ctr;
+
+            /*
+             * For every counter in a derived_event, we have ninstances and
+             * they should match.  There are none until the first source is
+             * open, which can happen at runtime via pmStore.
+             */
+            clist = pdcounter[idx].counter_list;
+            if (pdcounter[idx].data == NULL && clist != NULL && clist->counter->ninstances > 0) {
+                pdcounter[idx].data = calloc(clist->counter->ninstances, sizeof *pdcounter[idx].data);
+                if (pdcounter[idx].data == NULL)
+                    return -E_PERFEVENT_REALLOC;
+                pdcounter[idx].ninstances = clist->counter->ninstances;
+            }
+
+            /* Do not combine live inputs with a disabled source's last
+             * reading.  Preserve the last complete sample until all of the
+             * sources can be read again.
+             */
+            pdcounter[idx].counter_disabled = 0;
+            for (clist = pdcounter[idx].counter_list; clist; clist = clist->next) {
+                ctr = clist->counter;
+                if (ctr->counter_disabled || ctr->data == NULL ||
+                    ctr->ninstances != pdcounter[idx].ninstances) {
+                    pdcounter[idx].counter_disabled = 1;
+                    break;
+                }
+            }
+            if (pdcounter[idx].counter_disabled)
+                continue;
 
             for (cpuidx = 0; cpuidx < pdcounter[idx].ninstances; cpuidx++) {
                 pdcounter[idx].data[cpuidx].value = 0;
@@ -1152,7 +1383,7 @@ int perf_get(perfhandle_t *inst, perf_counter **counters, int *size,
         event_t *event = &pdata->events[idx];
 
         pcounter[idx].name = event->name;
-	pcounter[idx].counter_disabled = event->disable_event;
+	pcounter[idx].counter_disabled = event->disable_event || !event->user_enabled;
 	if (event->disable_event) {
 	    continue;
 	}
@@ -1160,9 +1391,29 @@ int perf_get(perfhandle_t *inst, perf_counter **counters, int *size,
         if(0 == pcounter[idx].data)
         {
             pcounter[idx].data = malloc(event->ncpus * sizeof *pcounter[idx].data );
+            if(0 == pcounter[idx].data)
+            {
+                continue;
+            }
             memset(pcounter[idx].data, 0, event->ncpus * sizeof *pcounter[idx].data);
             pcounter[idx].ninstances = event->ncpus;
+
+            /* Seed the instance identifiers from the cpu placement.  The
+             * instance domain is named from these, and a counter which is
+             * open but not counting is never read below.
+             */
+            for(cpuidx = 0; cpuidx < event->ncpus; ++cpuidx)
+            {
+                pcounter[idx].data[cpuidx].id = event->info[cpuidx].cpu;
+            }
         }
+
+	/* a counter switched off with pmStore keeps its instances, but is
+	 * not read
+	 */
+	if (!event->user_enabled) {
+	    continue;
+	}
 
         for(cpuidx = 0; cpuidx < event->ncpus; ++cpuidx)
         {
@@ -1281,7 +1532,7 @@ perfhandle_t *perf_event_create(const char *config_file)
     }
 
     free_configuration(perfconfig);
-    free(pmu_list);
+    cleanup_pmu_list(pmu_list);
 
 out:
 
