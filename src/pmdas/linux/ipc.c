@@ -42,9 +42,9 @@ refresh_shm_info(shm_info_t *shmp)
     if (shmctl(0, SHM_INFO, &buf.shmid_ds) < 0)
 	return -oserror();
 
-    shmp->shm_tot = buf.shm_info.shm_tot << _pm_pageshift;
-    shmp->shm_rss = buf.shm_info.shm_rss << _pm_pageshift;
-    shmp->shm_swp = buf.shm_info.shm_swp << _pm_pageshift;
+    shmp->shm_tot = (unsigned long long)buf.shm_info.shm_tot << _pm_pageshift;
+    shmp->shm_rss = (unsigned long long)buf.shm_info.shm_rss << _pm_pageshift;
+    shmp->shm_swp = (unsigned long long)buf.shm_info.shm_swp << _pm_pageshift;
     shmp->used_ids = buf.shm_info.used_ids;
     shmp->swap_attempts = buf.shm_info.swap_attempts;
     shmp->swap_successes = buf.shm_info.swap_successes;

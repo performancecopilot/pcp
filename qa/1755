@@ -1,0 +1,80 @@
+#!/bin/sh
+# PCP QA Test No. 1755
+# SysV shared memory sizes and limits that do not fit in 32 bits:
+# ipc.shm.{tot,rss,swp,max_segsz,max_shmsys} from shmctl(2),
+# ipc.shm.segsz from /proc/sysvipc/shm, pcp-ipcs -u and -l, and the
+# pmlogrewrite rules that convert archives written with the old
+# 32-bit metadata.
+#
+# Copyright (c) 2026 GuguguYun.  All Rights Reserved.
+#
+
+seq=`basename $0`
+echo "QA output created by $seq"
+
+# get standard environment, filters, checks and $python
+. ./common.python
+
+[ $PCP_PLATFORM != linux ] && \
+    _notrun "shmctl and /proc/sysvipc IPC metrics test, only for Linux"
+test -x $PCP_BINADM_DIR/pcp-ipcs || _notrun "No pcp-ipcs(1) installed"
+_check_64bit_platform "shminfo limits need a 64-bit unsigned long"
+
+status=1	# failure is the default!
+trap "cd $here; $sudo rm -rf $tmp $tmp.*; exit \$status" 0 1 2 3 15
+
+# real QA test starts here
+LINUX_PAGESIZE=4096; export LINUX_PAGESIZE
+$sudo rm -f $PCP_VAR_DIR/config/pmda/60.*
+pmda=$PCP_PMDAS_DIR/linux/pmda_linux.$DSO_SUFFIX,linux_init
+
+# segments of 16GiB, 4GiB + 1 byte and 4KiB
+root=$tmp.root
+mkdir -p $root/proc/sysvipc || _fail "cannot create $root/proc/sysvipc"
+cat >$root/proc/sysvipc/shm <<'End-of-File'
+       key      shmid perms                  size  cpid  lpid nattch   uid   gid  cuid  cgid      atime      dtime      ctime                   rss                  swap
+         0          1   600           17179869184  1234  1234      1     0     0     0     0 1766620800 1766620800 1766620800            4294967296                     0
+      1234          2   600            4294967297  1234  1234      0     0     0     0     0          0          0 1766620800                     0                     0
+      4321          3   600                  4096  1234     0      0     0     0     0     0          0          0 1766620800                  4096                     0
+End-of-File
+LINUX_STATSPATH=$root; export LINUX_STATSPATH
+
+echo "== shmctl(SHM_INFO) and shmctl(IPC_INFO)"
+for metric in tot rss swp max_segsz max_shmsys
+do
+    LD_PRELOAD=$here/src/qa_shmctl_big.$DSO_SUFFIX \
+    pminfo -L -K clear -K add,60,$pmda -d -f ipc.shm.$metric
+done
+
+echo
+echo "== /proc/sysvipc/shm"
+pminfo -L -K clear -K add,60,$pmda -d -f ipc.shm.segsz
+
+# pcp-ipcs in a local context, shared memory sections only (the
+# message queue and semaphore values come from this system)
+for opt in -u -l
+do
+    echo
+    echo "== pcp-ipcs $opt"
+    LD_PRELOAD=$here/src/qa_shmctl_big.$DSO_SUFFIX PCP_LOCALMODE=1 \
+    $python $PCP_BINADM_DIR/pcp-ipcs $opt \
+    | sed -n -e '/^------ Shared Memory/,/^$/p'
+done
+unset LINUX_STATSPATH LINUX_PAGESIZE
+
+echo
+echo "== pmlogrewrite of an archive with the old metadata"
+config="$PCP_VAR_DIR/config/pmlogrewrite/linux_kernel_fixups.conf"
+pmlogrewrite -c "$config" archives/pcp-zeroconf $tmp.zeroconf
+echo "status=$?"
+for metric in tot rss swp segsz max_segsz max_shmsys
+do
+    echo
+    echo "-- ipc.shm.$metric before and after"
+    pminfo -d -a archives/pcp-zeroconf ipc.shm.$metric | sed -n -e '/Data Type/p'
+    pminfo -d -a $tmp.zeroconf ipc.shm.$metric | sed -n -e '/Data Type/p'
+done
+
+# success, all done
+status=0
+exit

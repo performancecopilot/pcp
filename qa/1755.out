@@ -1,0 +1,80 @@
+QA output created by 1755
+== shmctl(SHM_INFO) and shmctl(IPC_INFO)
+
+ipc.shm.tot
+    Data Type: 64-bit unsigned int  InDom: PM_INDOM_NULL 0xffffffff
+    Semantics: instant  Units: byte
+    value 21474836480
+
+ipc.shm.rss
+    Data Type: 64-bit unsigned int  InDom: PM_INDOM_NULL 0xffffffff
+    Semantics: instant  Units: byte
+    value 5368713216
+
+ipc.shm.swp
+    Data Type: 64-bit unsigned int  InDom: PM_INDOM_NULL 0xffffffff
+    Semantics: instant  Units: byte
+    value 4294971392
+
+ipc.shm.max_segsz
+    Data Type: 64-bit unsigned int  InDom: PM_INDOM_NULL 0xffffffff
+    Semantics: discrete  Units: byte
+    value 18446744073692774399
+
+ipc.shm.max_shmsys
+    Data Type: 64-bit unsigned int  InDom: PM_INDOM_NULL 0xffffffff
+    Semantics: discrete  Units: none
+    value 18446744073692774399
+
+== /proc/sysvipc/shm
+
+ipc.shm.segsz
+    Data Type: 64-bit unsigned int  InDom: 60.28 0xf00001c
+    Semantics: discrete  Units: byte
+    inst [0 or "1"] value 17179869184
+    inst [1 or "2"] value 4294967297
+    inst [2 or "3"] value 4096
+
+== pcp-ipcs -u
+------ Shared Memory Status --------
+segments allocated   3
+pages allocated    5242880
+pages resident   1310721
+pages swapped   1048577
+Swap performance: 0 attempts     0 successes
+
+
+== pcp-ipcs -l
+------ Shared Memory Limits --------
+max number of segments = 4096
+max seg size (kbytes) = 18014398509465599
+max total shared memory (kbytes) = 18446744073709551612
+min seg size (bytes) = 1
+
+
+== pmlogrewrite of an archive with the old metadata
+status=0
+
+-- ipc.shm.tot before and after
+    Data Type: 32-bit unsigned int  InDom: PM_INDOM_NULL 0xffffffff
+    Data Type: 64-bit unsigned int  InDom: PM_INDOM_NULL 0xffffffff
+
+-- ipc.shm.rss before and after
+    Data Type: 32-bit unsigned int  InDom: PM_INDOM_NULL 0xffffffff
+    Data Type: 64-bit unsigned int  InDom: PM_INDOM_NULL 0xffffffff
+
+-- ipc.shm.swp before and after
+    Data Type: 32-bit unsigned int  InDom: PM_INDOM_NULL 0xffffffff
+    Data Type: 64-bit unsigned int  InDom: PM_INDOM_NULL 0xffffffff
+
+-- ipc.shm.segsz before and after
+    Data Type: 32-bit unsigned int  InDom: 60.28 0xf00001c
+    Data Type: 64-bit unsigned int  InDom: 60.28 0xf00001c
+
+-- ipc.shm.max_segsz before and after
+    Data Type: 32-bit unsigned int  InDom: PM_INDOM_NULL 0xffffffff
+    Data Type: 64-bit unsigned int  InDom: PM_INDOM_NULL 0xffffffff
+
+-- ipc.shm.max_shmsys before and after
+    Data Type: 32-bit unsigned int  InDom: PM_INDOM_NULL 0xffffffff
+    Data Type: 64-bit unsigned int  InDom: PM_INDOM_NULL 0xffffffff
