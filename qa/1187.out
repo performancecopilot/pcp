@@ -121,6 +121,28 @@ Memory
 === std err
 === done
 
+Swap total
+=== std out
+----system---- ---total---
+     time     | used  free
+09-11 09:00:04|8617M 3383M
+09-11 09:00:05|8617M 3383M
+09-11 09:00:06|8617M 3383M
+09-11 09:00:07|8617M 3383M
+=== std err
+=== done
+
+Swap device named total
+=== std out
+----system---- ---total---
+     time     | used  free
+09-11 09:00:04|8617M 3383M
+09-11 09:00:05|8617M 3383M
+09-11 09:00:06|8617M 3383M
+09-11 09:00:07|8617M 3383M
+=== std err
+=== done
+
 Per Interface
 === std out
 ----system---- 
@@ -292,6 +314,29 @@ CSV contents
 10-02 17:04:50,0,8,10,17,1,0,0,0
 10-02 17:04:51,0,0,10,17,0,1,0,0
 10-02 17:04:52,0,0,10,17,0,1,0,0
+CSV complete
+Swap device and total
+=== std out
+----system---- -/dev/zram0 ---total---
+     time     | used  free: used  free
+09-11 09:00:04|4092M 4096k:8617M 3383M
+09-11 09:00:05|4092M 4096k:8617M 3383M
+09-11 09:00:06|4092M 4096k:8617M 3383M
+09-11 09:00:07|4092M 4096k:8617M 3383M
+=== std err
+=== done
+
+Swap CSV contents
+"pcp-dstat VERSION CSV Output"
+"Author:","PCP team <pcp@groups.io> and Dag Wieers <dag@wieers.com>",,,,"URL:","https://pcp.io/ and http://dag.wieers.com/home-made/dstat/"
+"Host:","shard",,,,"User:","USER"
+"Cmdline:","pcp-dstat --time --swap -S zram0$,total -o TMP.csv3 1 3",,,,"Date:","DATE"
+"system","/dev/zram0",,"total",
+"time","/dev/zram0:used","/dev/zram0:free","total:used","total:free"
+09-11 09:00:04,4190204,4096,8823448,3464544
+09-11 09:00:05,4190204,4096,8823448,3464544
+09-11 09:00:06,4190204,4096,8823448,3464544
+09-11 09:00:07,4190204,4096,8823448,3464544
 CSV complete
 CSV instances
 === std out
