@@ -71,11 +71,11 @@
 """
 
 from pcp.pmapi import pmUnits, pmAtomValue
-from cmmv import MMV_NAMEMAX, MMV_INDOM_NULL
+from cmmv import MMV_INDOM_NULL
 
 import ctypes
 from ctypes import Structure, POINTER
-from ctypes import c_int, c_uint, c_long, c_char, c_char_p, c_double, c_void_p
+from ctypes import c_int, c_uint, c_long, c_char_p, c_double, c_void_p
 
 # Performance Co-Pilot MMV library (C)
 LIBPCP_MMV = ctypes.CDLL(ctypes.util.find_library("pcp_mmv"))
@@ -94,7 +94,7 @@ class mmv_instance(Structure):
         instance domain.
     """
     _fields_ = [("internal", c_int),
-                ("external", c_char * MMV_NAMEMAX)]
+                ("external", c_char_p)]
 
     def __init__(self, inst, name):
         Structure.__init__(self)
@@ -137,7 +137,7 @@ class mmv_metric(Structure):
     """ Represents an individual metric to be exported by pmdammv
         Defines complete metric metadata (type, semantics, units and so on)
     """
-    _fields_ = [("name", c_char * MMV_NAMEMAX),
+    _fields_ = [("name", c_char_p),
                 ("item", c_int),
                 ("typeof", c_int),
                 ("semantics", c_int),
@@ -166,8 +166,8 @@ class mmv_metric(Structure):
 ##
 # PCP Memory Mapped Value Services
 
-LIBPCP_MMV.mmv_stats_init.restype = c_void_p
-LIBPCP_MMV.mmv_stats_init.argtypes = [
+LIBPCP_MMV.mmv_stats2_init.restype = c_void_p
+LIBPCP_MMV.mmv_stats2_init.argtypes = [
     c_char_p, c_int, c_int,
     POINTER(mmv_metric), c_int, POINTER(mmv_indom), c_int]
 
@@ -257,10 +257,10 @@ class MemoryMappedValues(object):
         indoms = (mmv_indom * count_indoms)() if count_indoms > 0 else None
         for i in range(count_indoms):
             indoms[i] = self._indoms[i]
-        self._handle = LIBPCP_MMV.mmv_stats_init(self._name, self._cluster,
-                                                 self._flags,
-                                                 metrics, count_metrics,
-                                                 indoms, count_indoms)
+        self._handle = LIBPCP_MMV.mmv_stats2_init(self._name, self._cluster,
+                                                  self._flags,
+                                                  metrics, count_metrics,
+                                                  indoms, count_indoms)
 
     def stop(self):
         """ Shut down the underlying library with metrics/instances.
