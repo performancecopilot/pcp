@@ -2423,6 +2423,7 @@ suse
 1963 pmda.linux local
 1965 derive local
 1966 derive local valgrind
+1967 logutil pmlogger_daily pmlogger_daily_report local
 1970 pmda.bpf local
 1973 pcp zoneinfo python local
 1976 pmda.openmetrics python local
