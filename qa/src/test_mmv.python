@@ -33,7 +33,8 @@ class TestSequenceFunctions(unittest.TestCase):
 
         instances = [mmv.mmv_instance(0, "zero"), mmv.mmv_instance(1, "hero")]
         woodlands = [mmv.mmv_instance(0, "bird"), mmv.mmv_instance(1, "tree"),
-                     mmv.mmv_instance(2, "eggs"), mmv.mmv_instance(3, "frog")]
+                     mmv.mmv_instance(2, "eggs"),
+		     mmv.mmv_instance(3, "frog_an_instance_identifier_that_is_longer_than_sixty_four_characters")]
         indoms = [mmv.mmv_indom(serial = 1,
                             shorttext = "We can be heroes",
                             helptext = "Set of instances from zero to hero"),
@@ -79,7 +80,7 @@ class TestSequenceFunctions(unittest.TestCase):
                               indom = 1,
                               shorttext = "test string metrics",
                               helptext = "Yep, string metric with instances"),
-                   mmv.mmv_metric(name = "bytes",
+                   mmv.mmv_metric(name = "bytes_a_simple_metric_with_an_identifier_longer_than_sixty_four_characters",
                               item = 7,
                               typeof = cmmv.MMV_TYPE_U64,
                               semantics = cmmv.MMV_SEM_INSTANT,
@@ -95,7 +96,7 @@ class TestSequenceFunctions(unittest.TestCase):
         dimensions = dict((m.name, int(m.dimension)) for m in metrics)
         self.assertEqual(dimensions[b'interval'],
                          int(pmapi.pmUnits(0,1,0,0,PM_TIME_USEC,0)))
-        self.assertEqual(dimensions[b'bytes'],
+        self.assertEqual(dimensions[b'bytes_a_simple_metric_with_an_identifier_longer_than_sixty_four_characters'],
                          int(pmapi.pmUnits(1,0,0,0,0,0)))
 
         values = mmv.MemoryMappedValues("pytest")
