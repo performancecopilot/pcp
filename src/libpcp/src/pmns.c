@@ -1673,6 +1673,7 @@ pmLookupName_ctx(__pmContext *ctxp, int derive_locked, int numpmid, const char *
     if (lsts >= 0) {
 	if (ctxp == NULL) {
 	    sts = PM_ERR_NOCONTEXT;
+	    PM_UNLOCK(pmns_lock);
 	    goto pmapi_return;
 	}
 	c_type = ctxp->c_type;
@@ -3147,6 +3148,7 @@ PM_FAULT_POINT("libpcp/" __FILE__ ":4", PM_FAULT_CALL);
 			(*func)(namelist[i]);
 		    else
 			(*func_r)(namelist[i], closure);
+		    free(namelist[i]);
 		}
 		numnames += xtra;
 		free(namelist);
