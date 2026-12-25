@@ -1840,7 +1840,7 @@ END	{ if (inlist != "") print lastdate,inlist }' >$tmp/list
 			    ;;
 		    esac
 		    cat $tmp/merge_callback \
-		    | while read exec
+		    | while read exec cbargs
 		    do
 			case "$exec"
 			in
@@ -1853,16 +1853,16 @@ END	{ if (inlist != "") print lastdate,inlist }' >$tmp/list
 			esac
 			if $SHOWME
 			then
-			    echo "+ $exec $mergefile"
+			    echo "+ $exec $cbargs $mergefile"
 			else
-			    $VERBOSE && echo "callback: $exec $mergefile"
-			    eval $exec $mergefile
+			    $VERBOSE && echo "callback: $exec $cbargs $mergefile"
+			    eval $exec $cbargs $mergefile
 			    sts=$?
 			    if [ "$sts" = 0 ]
 			    then
 				:
 			    else
-				_warning "$exec $mergefile returned status $sts"
+				_warning "$exec $cbargs $mergefile returned status $sts"
 			    fi
 			fi
 		    done
@@ -2093,20 +2093,20 @@ p
 				    ;;
 			    esac
 			    cat $tmp/compress_callback \
-			    | while read exec
+			    | while read exec cbargs
 			    do
 				if $SHOWME
 				then
-				    echo "+ $exec $compressfile"
+				    echo "+ $exec $cbargs $compressfile"
 				else
-				    $VERBOSE && echo "callback: $exec $compressfile"
-				    eval $exec $compressfile
+				    $VERBOSE && echo "callback: $exec $cbargs $compressfile"
+				    eval $exec $cbargs $compressfile
 				    sts=$?
 				    if [ "$sts" = 0 ]
 				    then
 					:
 				    else
-					_warning "$exec $compressfile returned status $sts"
+					_warning "$exec $cbargs $compressfile returned status $sts"
 				    fi
 				fi
 			    done
