@@ -17,6 +17,10 @@
  * locerr - no serious side-effects, most unlikely to be used, and
  * repeated calls are likely to produce the same result, so don't bother
  * to make thread-safe
+ *
+ * General lock hierarchy is c_lock (if there is a current context, and
+ * there may not be for a PMNS loaded with pmLoadNameSpace (et al)), then
+ * pmns_lock.
  */
 
 #include <sys/stat.h>
@@ -114,11 +118,9 @@ static __pmnsNode *locate(const char *, __pmnsNode *);
 #ifdef PM_MULTI_THREAD
 static pthread_mutex_t	pmns_lock;
 static pthread_mutex_t	pmns_fix_lock;
-static pthread_mutex_t	pmns_pmapi_lock;
 #else
 void			*pmns_lock;
 void			*pmns_fix_lock
-void			*pmns_pmapi_lock
 #endif
 
 #if defined(PM_MULTI_THREAD) && defined(PM_MULTI_THREAD_DEBUG)
@@ -138,14 +140,6 @@ __pmIsPmnsFixLock(void *lock)
 {
     return lock == (void *)&pmns_fix_lock;
 }
-/*
- * return true if lock == pmns_pmapi_lock
- */
-int
-__pmIsPmnsPmapiLock(void *lock)
-{
-    return lock == (void *)&pmns_pmapi_lock;
-}
 #endif
 
 void
@@ -154,68 +148,7 @@ init_pmns_lock(void)
 #ifdef PM_MULTI_THREAD
     __pmInitMutex(&pmns_lock);
     __pmInitMutex(&pmns_fix_lock);
-    __pmInitMutex(&pmns_pmapi_lock);
 #endif
-}
-
-/*
- * Control structure for the current context ...
- */
-typedef struct {
-    __pmContext	*ctxp;			/* NULL or a locked context */
-    int		need_ctx_unlock;	/* 1 if the context lock was acquired */
-    					/* in a call to lock_ctx_and_pmns() */
-    int		need_pmns_unlock;	/* 1 if the pmns_lock was acquired */
-    					/* in a call to lock_ctx_and_pmns() */
-} ctx_ctl_t;
-
-/*
- * ensure the current context, if any, is locked
- */
-static int
-lock_ctx_and_pmns(__pmContext *ctxp, ctx_ctl_t *ccp)
-{
-    int		handle;
-
-    PM_INIT_LOCKS();
-
-    handle = pmWhichContext();
-
-    if (ctxp != NULL) {
-	/* have a context pointer, it may already be locked, otherwise lock it */
-	ccp->ctxp = ctxp;
-	if (PM_IS_LOCKED(ctxp->c_lock))
-	    ccp->need_ctx_unlock = 0;
-	else {
-	    PM_LOCK(ctxp->c_lock);
-	    ccp->need_ctx_unlock = 1;
-	}
-    }
-    else {
-	/*
-	 * if we have a valid context, get a pointer to the __pmContext
-	 * and hence the c_lock (context lock) mutex
-	 */
-	if (handle >= 0) {
-	    ccp->ctxp =  __pmHandleToPtr(handle);
-	    if (ccp->ctxp != NULL)
-		ccp->need_ctx_unlock = 1;
-	    else
-		ccp->need_ctx_unlock = 0;
-	}
-	else {
-	    ccp->ctxp = NULL;
-	    ccp->need_ctx_unlock = 0;
-	}
-    }
-    
-    if (ccp->ctxp != NULL)
-	PM_ASSERT_IS_LOCKED(ccp->ctxp->c_lock);
-
-    PM_LOCK(pmns_lock);
-    ccp->need_pmns_unlock = 1;
-
-    return handle;
 }
 
 /*
@@ -425,21 +358,20 @@ int
 pmGetPMNSLocation(void)
 {
     int		sts;
-    ctx_ctl_t	ctx_ctl = { NULL, 0, 0 };
+    int		ctx;
+    __pmContext	*ctxp = NULL;
 
     PM_INIT_LOCKS();
-    PM_LOCK(pmns_pmapi_lock);		/* demand PMAPI mutual exclusion */
+    ctx = pmWhichContext();
+    if (ctx >= 0)
+	ctxp =  __pmHandleToPtr(ctx);
+    PM_LOCK(pmns_lock);
 
-    lock_ctx_and_pmns(NULL, &ctx_ctl);
+    sts = pmGetPMNSLocation_ctx(ctxp);
 
-    sts = pmGetPMNSLocation_ctx(ctx_ctl.ctxp);
-
-    if (ctx_ctl.need_pmns_unlock)
-	PM_UNLOCK(pmns_lock);
-    if (ctx_ctl.need_ctx_unlock)
-	PM_UNLOCK(ctx_ctl.ctxp->c_lock);
-
-    PM_UNLOCK(pmns_pmapi_lock);
+    PM_UNLOCK(pmns_lock);
+    if (ctxp != NULL)
+	PM_UNLOCK(ctxp->c_lock);
 
     return sts;
 }
@@ -1110,6 +1042,7 @@ __pmFixPMNSHashTab(__pmnsTree *tree, int numpmid, int dupok)
     sts = 0;
 
 pmapi_return:
+
     PM_UNLOCK(pmns_fix_lock);
 
     return sts;
@@ -1407,9 +1340,8 @@ __pmHasPMNSFileChanged(const char *filename)
 {
     const char	*f;
     int		sts;
-    ctx_ctl_t	ctx_ctl = { NULL, 0, 0 };
 
-    lock_ctx_and_pmns(NULL, &ctx_ctl);
+    PM_LOCK(pmns_lock);
 
     f = getfname(filename);
     if (f == NULL) {
@@ -1482,10 +1414,7 @@ __pmHasPMNSFileChanged(const char *filename)
 
 pmapi_return:
 
-    if (ctx_ctl.need_pmns_unlock)
-	PM_UNLOCK(pmns_lock);
-    if (ctx_ctl.need_ctx_unlock)
-	PM_UNLOCK(ctx_ctl.ctxp->c_lock);
+    PM_UNLOCK(pmns_lock);
 
     return sts;
 }
@@ -1553,24 +1482,21 @@ load(const char *filename, int dupok, int use_cpp)
 }
 
 /*
- * just for pmnsmerge to use
+ * just for pmnsmerge and pmnsdel to use ... both call holding no
+ * locks and don't have a current PMAPI context
  */
 __pmnsTree*
 __pmExportPMNS(void)
 {
-    ctx_ctl_t	ctx_ctl = { NULL, 0, 0 };
 
-    lock_ctx_and_pmns(NULL, &ctx_ctl);
+    PM_LOCK(pmns_lock);
 
     export = 1;
 
-    if (ctx_ctl.need_pmns_unlock)
-	PM_UNLOCK(pmns_lock);
-    if (ctx_ctl.need_ctx_unlock)
-	PM_UNLOCK(ctx_ctl.ctxp->c_lock);
+    PM_UNLOCK(pmns_lock);
 
     /*
-     * Warning: this is _not_ thread-safe, and cannot be guarded/protected
+     * Warning: this is _not_ thread-safe and cannot be guarded/protected
      */
     return main_pmns;
 }
@@ -1618,22 +1544,14 @@ int
 pmLoadNameSpace(const char *filename)
 {
     int		sts;
-    ctx_ctl_t	ctx_ctl = { NULL, 0, 0 };
 
     PM_INIT_LOCKS();
-    PM_LOCK(pmns_pmapi_lock);		/* demand PMAPI mutual exclusion */
-
-    lock_ctx_and_pmns(NULL, &ctx_ctl);
+    PM_LOCK(pmns_lock);
 
     havePmLoadCall = 1;
     sts = load(filename, DUPS_OK, NO_CPP);
 
-    if (ctx_ctl.need_pmns_unlock)
-	PM_UNLOCK(pmns_lock);
-    if (ctx_ctl.need_ctx_unlock)
-	PM_UNLOCK(ctx_ctl.ctxp->c_lock);
-
-    PM_UNLOCK(pmns_pmapi_lock);
+    PM_UNLOCK(pmns_lock);
 
     return sts;
 }
@@ -1642,22 +1560,14 @@ int
 pmLoadASCIINameSpace(const char *filename, int dupok)
 {
     int		sts;
-    ctx_ctl_t	ctx_ctl = { NULL, 0, 0 };
 
     PM_INIT_LOCKS();
-    PM_LOCK(pmns_pmapi_lock);		/* demand PMAPI mutual exclusion */
-
-    lock_ctx_and_pmns(NULL, &ctx_ctl);
+    PM_LOCK(pmns_lock);
 
     havePmLoadCall = 1;
     sts = load(filename, dupok, USE_CPP);
 
-    if (ctx_ctl.need_pmns_unlock)
-	PM_UNLOCK(pmns_lock);
-    if (ctx_ctl.need_ctx_unlock)
-	PM_UNLOCK(ctx_ctl.ctxp->c_lock);
-
-    PM_UNLOCK(pmns_pmapi_lock);
+    PM_UNLOCK(pmns_lock);
 
     return sts;
 }
@@ -1685,6 +1595,10 @@ FreeTraversePMNS(__pmnsNode *this)
     free(this);
 }
 
+/*
+ * Note: no locking here as we assume the caller holds
+ *       whatever locks are needed to protect pmns
+ */
 void
 __pmFreePMNS(__pmnsTree *pmns)
 {
@@ -1698,12 +1612,8 @@ __pmFreePMNS(__pmnsTree *pmns)
 void
 pmUnloadNameSpace(void)
 {
-    ctx_ctl_t	ctx_ctl = { NULL, 0, 0 };
-
     PM_INIT_LOCKS();
-    PM_LOCK(pmns_pmapi_lock);		/* demand PMAPI mutual exclusion */
-
-    lock_ctx_and_pmns(NULL, &ctx_ctl);
+    PM_LOCK(pmns_lock);
 
     havePmLoadCall = 0;
     __pmFreePMNS(main_pmns);
@@ -1713,12 +1623,7 @@ pmUnloadNameSpace(void)
     }
     main_pmns = NULL;
 
-    if (ctx_ctl.need_pmns_unlock)
-	PM_UNLOCK(pmns_lock);
-    if (ctx_ctl.need_ctx_unlock)
-	PM_UNLOCK(ctx_ctl.ctxp->c_lock);
-
-    PM_UNLOCK(pmns_pmapi_lock);
+    PM_UNLOCK(pmns_lock);
 }
 
 /*
@@ -1726,6 +1631,9 @@ pmUnloadNameSpace(void)
  * internal callers where the current context is already locked, but
  * NULL for callers from above the PMAPI or internal callers when the
  * current context is not locked.
+ *
+ * pmns_lock must be released when we enter here and it will be released
+ * before return.
  */
 int
 pmLookupName_ctx(__pmContext *ctxp, int derive_locked, int numpmid, const char *namelist[], pmID pmidlist[])
@@ -1737,12 +1645,11 @@ pmLookupName_ctx(__pmContext *ctxp, int derive_locked, int numpmid, const char *
     int		ctx;
     int		i;
     int		nfail = 0;
-    ctx_ctl_t	ctx_ctl = { NULL, 0, 0 };
     char	strbuf[20];
     char	errmsg[PM_MAXERRMSGLEN];
 
-    lock_ctx_and_pmns(ctxp, &ctx_ctl);
-    ctxp = ctx_ctl.ctxp;
+    PM_INIT_LOCKS();
+    PM_LOCK(pmns_lock);
 
     if (pmDebugOptions.pmapi) {
 	fprintf(stderr, "pmLookupName(%d, name[0] %s", numpmid, namelist[0]);
@@ -1756,12 +1663,11 @@ pmLookupName_ctx(__pmContext *ctxp, int derive_locked, int numpmid, const char *
 	    fprintf(stderr, "pmLookupName(%d, ...) bad numpmid!\n", numpmid);
 	}
 	sts = PM_ERR_TOOSMALL;
+	PM_UNLOCK(pmns_lock);
 	goto pmapi_return;
     }
 
     pmns_location = pmGetPMNSLocation_ctx(ctxp);
-
-    PM_INIT_LOCKS();
 
     ctx = lsts = pmWhichContext();
     if (lsts >= 0) {
@@ -1782,6 +1688,7 @@ pmLookupName_ctx(__pmContext *ctxp, int derive_locked, int numpmid, const char *
     if (ctxp != NULL && c_type == PM_CONTEXT_LOCAL && PM_MULTIPLE_THREADS(PM_SCOPE_DSO_PMDA)) {
 	/* Local context requires single-threaded applications */
 	sts = PM_ERR_THREAD;
+	PM_UNLOCK(pmns_lock);
 	goto pmapi_return;
     }
 
@@ -2025,10 +1932,7 @@ PM_FAULT_POINT("libpcp/" __FILE__ ":1", PM_FAULT_CALL);
      * must release pmns_lock before getting the registered mutex
      * for derived metrics
      */
-    if (ctx_ctl.need_pmns_unlock) {
-	PM_UNLOCK(pmns_lock);
-	ctx_ctl.need_pmns_unlock = 0;
-    }
+    PM_UNLOCK(pmns_lock);
 
     if (sts < 0 || nfail > 0) {
 	/*
@@ -2081,11 +1985,6 @@ PM_FAULT_POINT("libpcp/" __FILE__ ":1", PM_FAULT_CALL);
 
 pmapi_return:
 
-    if (ctx_ctl.need_pmns_unlock)
-	PM_UNLOCK(pmns_lock);
-    if (ctx_ctl.need_ctx_unlock)
-	PM_UNLOCK(ctx_ctl.ctxp->c_lock);
-
     if (pmDebugOptions.pmapi) {
 	fprintf(stderr, ":> returns ");
 	if (sts >= 0) {
@@ -2116,8 +2015,18 @@ int
 pmLookupName(int numpmid, const char *namelist[], pmID pmidlist[])
 {
     int	sts;
+    int		ctx;
+    __pmContext	*ctxp = NULL;
 
-    sts = pmLookupName_ctx(NULL, PM_NOT_LOCKED, numpmid, namelist, pmidlist);
+    PM_INIT_LOCKS();
+    ctx = pmWhichContext();
+    if (ctx >= 0)
+	ctxp =  __pmHandleToPtr(ctx);
+
+    sts = pmLookupName_ctx(ctxp, PM_NOT_LOCKED, numpmid, namelist, pmidlist);
+
+    if (ctxp != NULL)
+	PM_UNLOCK(ctxp->c_lock);
 
     return sts;
 }
@@ -2260,17 +2169,16 @@ stitch_list(int *num, char ***offspring, int **statuslist, int x_num, char **x_o
 
 /*
  * Internal variant of pmGetChildrenStatus() ... ctxp is not NULL for
- * internal callers where the current context is already locked.  When
- * ctxp is NULL then needlocks == 1 for callers from above the PMAPI
- * or internal callers when the pmns_lock is not held, else needlocks == 0
- * if we already hold the pmns_lock ... the latter case applies to 
- * calls to here from TraversePMNS_local().
+ * internal callers where the current context is already locked else
+ * NULL if there is no current PMAPI context.
+ *
+ * Caller must have already hold the pmns_lock;
  *
  * It is allowable to pass in a statuslist arg of NULL. It is therefore
  * important to check that this is not NULL before accessing it.
  */
 static int
-getchildren(__pmContext *ctxp, int needlocks, const char *name, char ***offspring, int **statuslist)
+getchildren(__pmContext *ctxp, const char *name, char ***offspring, int **statuslist)
 {
     int		*status = NULL;
     int		pmns_location;
@@ -2280,12 +2188,8 @@ getchildren(__pmContext *ctxp, int needlocks, const char *name, char ***offsprin
     char	**dm_offspring;
     int		*dm_statuslist;
     int		sts;
-    ctx_ctl_t	ctx_ctl = { ctxp, 0, 0 };
 
-    if (needlocks)
-	lock_ctx_and_pmns(ctxp, &ctx_ctl);
-
-    ctxp = ctx_ctl.ctxp;
+    PM_ASSERT_IS_LOCKED(pmns_lock);
 
     ctx = pmWhichContext();
 
@@ -2300,8 +2204,6 @@ getchildren(__pmContext *ctxp, int needlocks, const char *name, char ***offsprin
 	sts = pmns_location;
 	goto pmapi_return;
     }
-
-    PM_INIT_LOCKS();
 
     if (pmns_location == PMNS_LOCAL || pmns_location == PMNS_ARCHIVE) {
 	__pmnsNode	*np;
@@ -2321,7 +2223,6 @@ getchildren(__pmContext *ctxp, int needlocks, const char *name, char ***offsprin
 	if (statuslist)
 	  *statuslist = NULL;
 
-	PM_INIT_LOCKS();
 	if (*name == '\0')
 	    np = PM_TPD(curr_pmns)->root; /* use "" to name the root of the PMNS */
 	else
@@ -2557,11 +2458,6 @@ report:
 
 pmapi_return:
 
-    if (ctx_ctl.need_pmns_unlock)
-	PM_UNLOCK(pmns_lock);
-    if (ctx_ctl.need_ctx_unlock)
-	PM_UNLOCK(ctx_ctl.ctxp->c_lock);
-
     return sts;
 }
 
@@ -2569,11 +2465,20 @@ int
 pmGetChildrenStatus(const char *name, char ***offspring, int **statuslist)
 {
     int		sts;
+    int		ctx;
+    __pmContext	*ctxp = NULL;
 
     PM_INIT_LOCKS();
-    PM_LOCK(pmns_pmapi_lock);		/* demand PMAPI mutual exclusion */
-    sts = getchildren(NULL, 1, name, offspring, statuslist);
-    PM_UNLOCK(pmns_pmapi_lock);
+    ctx = pmWhichContext();
+    if (ctx >= 0)
+	ctxp =  __pmHandleToPtr(ctx);
+    PM_LOCK(pmns_lock);
+
+    sts = getchildren(ctxp, name, offspring, statuslist);
+
+    PM_UNLOCK(pmns_lock);
+    if (ctxp != NULL)
+	PM_UNLOCK(ctxp->c_lock);
 
     return sts;
 }
@@ -2582,11 +2487,20 @@ int
 pmGetChildren(const char *name, char ***offspring)
 {
     int		sts;
+    int		ctx;
+    __pmContext	*ctxp = NULL;
 
     PM_INIT_LOCKS();
-    PM_LOCK(pmns_pmapi_lock);		/* demand PMAPI mutual exclusion */
-    sts = getchildren(NULL, 1, name, offspring, NULL);
-    PM_UNLOCK(pmns_pmapi_lock);
+    ctx = pmWhichContext();
+    if (ctx >= 0)
+	ctxp =  __pmHandleToPtr(ctx);
+    PM_LOCK(pmns_lock);
+
+    sts = getchildren(ctxp, name, offspring, NULL);
+
+    PM_UNLOCK(pmns_lock);
+    if (ctxp != NULL)
+	PM_UNLOCK(ctxp->c_lock);
 
     return sts;
 }
@@ -2666,20 +2580,19 @@ int
 pmNameID(pmID pmid, char **name)
 {
     int 	pmns_location;
-    int		ctx;
-    __pmContext	*ctxp;
     int		c_type;
     int		sts;
     int		lsts;
-    ctx_ctl_t	ctx_ctl = { NULL, 0, 0 };
-
-    lock_ctx_and_pmns(NULL, &ctx_ctl);
-    ctxp = ctx_ctl.ctxp;
+    int		ctx;
+    __pmContext	*ctxp = NULL;
 
     PM_INIT_LOCKS();
-
     ctx = pmWhichContext();
     if (ctx >= 0)
+	ctxp =  __pmHandleToPtr(ctx);
+    PM_LOCK(pmns_lock);
+
+    if (ctxp != NULL)
 	c_type = ctxp->c_type;
     else {
 	/*
@@ -2691,6 +2604,7 @@ pmNameID(pmID pmid, char **name)
     if (ctxp != NULL && c_type == PM_CONTEXT_LOCAL && PM_MULTIPLE_THREADS(PM_SCOPE_DSO_PMDA)) {
 	/* Local context requires single-threaded applications */
 	sts = PM_ERR_THREAD;
+	PM_UNLOCK(pmns_lock);
 	goto pmapi_return;
     }
 
@@ -2705,6 +2619,7 @@ pmNameID(pmID pmid, char **name)
 	if (IS_DYNAMIC_ROOT(pmid)) {
 	    /* cannot return name for dynamic PMID from local PMNS */
 	    sts = PM_ERR_PMID;
+	    PM_UNLOCK(pmns_lock);
 	    goto pmapi_return;
 	}
 	for (np = PM_TPD(curr_pmns)->htab[pmid % PM_TPD(curr_pmns)->htabsize];
@@ -2714,6 +2629,7 @@ pmNameID(pmID pmid, char **name)
 		int	tsts;
 		tsts = backname(np, name);
 		sts = tsts;
+		PM_UNLOCK(pmns_lock);
 		goto pmapi_return;
 	    }
 	}
@@ -2758,18 +2674,16 @@ pmNameID(pmID pmid, char **name)
 	}
     }
 
-    if (sts >= 0)
+    if (sts >= 0) {
+	PM_UNLOCK(pmns_lock);
 	goto pmapi_return;
-
+    }
 
     /*
      * must release pmns_lock before getting the registered mutex
      * for derived metrics
      */
-    if (ctx_ctl.need_pmns_unlock) {
-	PM_UNLOCK(pmns_lock);
-	ctx_ctl.need_pmns_unlock = 0;
-    }
+    PM_UNLOCK(pmns_lock);
 
     /*
      * failed everything else, try derived metric, but if this fails
@@ -2781,10 +2695,8 @@ pmNameID(pmID pmid, char **name)
 
 pmapi_return:
 
-    if (ctx_ctl.need_pmns_unlock)
-	PM_UNLOCK(pmns_lock);
-    if (ctx_ctl.need_ctx_unlock)
-	PM_UNLOCK(ctx_ctl.ctxp->c_lock);
+    if (ctxp != NULL)
+	PM_UNLOCK(ctxp->c_lock);
 
     return sts;
 }
@@ -2807,16 +2719,23 @@ pmNameAll_ctx(__pmContext *ctxp, pmID pmid, char ***namelist)
     int		ctx;
     int		c_type = 0;
     int		sts;
-    ctx_ctl_t	ctx_ctl = { NULL, 0, 0 };
-
-    lock_ctx_and_pmns(ctxp, &ctx_ctl);
-    ctxp = ctx_ctl.ctxp;
-
-    pmns_location = pmGetPMNSLocation_ctx(ctx_ctl.ctxp);
+    int		ctx_locked_here = 0;
 
     PM_INIT_LOCKS();
 
     ctx = pmWhichContext();
+
+    if (ctxp != NULL)
+	PM_ASSERT_IS_LOCKED(ctxp->c_lock);
+    else if (ctx >= 0) {
+	ctxp =  __pmHandleToPtr(ctx);
+	ctx_locked_here = 1;
+    }
+
+    PM_LOCK(pmns_lock);
+
+    pmns_location = pmGetPMNSLocation_ctx(ctxp);
+
     if (ctxp != NULL)
 	c_type = ctxp->c_type;
     else {
@@ -2829,6 +2748,7 @@ pmNameAll_ctx(__pmContext *ctxp, pmID pmid, char ***namelist)
     if (ctxp != NULL && c_type == PM_CONTEXT_LOCAL && PM_MULTIPLE_THREADS(PM_SCOPE_DSO_PMDA)) {
 	/* Local context requires single-threaded applications */
 	sts = PM_ERR_THREAD;
+	PM_UNLOCK(pmns_lock);
 	goto pmapi_return;
     }
 
@@ -2843,6 +2763,7 @@ pmNameAll_ctx(__pmContext *ctxp, pmID pmid, char ***namelist)
 	if (IS_DYNAMIC_ROOT(pmid)) {
 	    /* cannot return name(s) for dynamic PMID from local PMNS */
 	    sts = PM_ERR_PMID;
+	    PM_UNLOCK(pmns_lock);
 	    goto pmapi_return;
 	}
 	sts = 0;
@@ -2867,8 +2788,10 @@ pmNameAll_ctx(__pmContext *ctxp, pmID pmid, char ***namelist)
 		len += strlen(tmp[n-1])+1;
 	    }
 	}
-	if (sts < 0)
+	if (sts < 0) {
+	    PM_UNLOCK(pmns_lock);
 	    goto pmapi_return;
+	}
 
 	if (n > 0) {
 	    /* all good ... rearrange to a contiguous allocation and return */
@@ -2876,6 +2799,7 @@ pmNameAll_ctx(__pmContext *ctxp, pmID pmid, char ***namelist)
 	    if ((tmp_new = (char **)realloc(tmp, len)) == NULL) {
 		free(tmp);
 		sts = -oserror();
+		PM_UNLOCK(pmns_lock);
 		goto pmapi_return;
 	    }
 	    tmp = tmp_new;
@@ -2890,6 +2814,7 @@ pmNameAll_ctx(__pmContext *ctxp, pmID pmid, char ***namelist)
 
 	    *namelist = tmp;
 	    sts = n;
+	    PM_UNLOCK(pmns_lock);
 	    goto pmapi_return;
 	}
 	/* not found in PMNS ... try some other options */
@@ -2911,6 +2836,7 @@ pmNameAll_ctx(__pmContext *ctxp, pmID pmid, char ***namelist)
 		    if (n > 0) {
 			*namelist = tmp;
 			sts = n;
+			PM_UNLOCK(pmns_lock);
 			goto pmapi_return;
 		    }
 		}
@@ -2926,18 +2852,17 @@ pmNameAll_ctx(__pmContext *ctxp, pmID pmid, char ***namelist)
 	if ((sts = request_namebypmid (ctxp, pmid)) >= 0) {
 	    sts = receive_namesbyid (ctxp, namelist);
 	}
-	if (sts > 0)
+	if (sts > 0) {
+	    PM_UNLOCK(pmns_lock);
 	    goto pmapi_return;
+	}
     }
 
     /*
      * must release pmns_lock before getting the registered mutex
      * for derived metrics
      */
-    if (ctx_ctl.need_pmns_unlock) {
-	PM_UNLOCK(pmns_lock);
-	ctx_ctl.need_pmns_unlock = 0;
-    }
+    PM_UNLOCK(pmns_lock);
 
     /*
      * failed everything else, try derived metric, but if this fails
@@ -2968,13 +2893,12 @@ pmNameAll_ctx(__pmContext *ctxp, pmID pmid, char ***namelist)
     *namelist = tmp;
 
     sts = 1;
+    goto pmapi_return;
 
 pmapi_return:
 
-    if (ctx_ctl.need_pmns_unlock)
-	PM_UNLOCK(pmns_lock);
-    if (ctx_ctl.need_ctx_unlock)
-	PM_UNLOCK(ctx_ctl.ctxp->c_lock);
+    if (ctxp != NULL && ctx_locked_here)
+	PM_UNLOCK(ctxp->c_lock);
 
     return sts;
 }
@@ -2982,9 +2906,19 @@ pmapi_return:
 int
 pmNameAll(pmID pmid, char ***namelist)
 {
-    int	sts;
+    int		sts;
+    int		ctx;
+    __pmContext	*ctxp = NULL;
 
-    sts = pmNameAll_ctx(NULL, pmid, namelist);
+    PM_INIT_LOCKS();
+    ctx = pmWhichContext();
+    if (ctx >= 0)
+	ctxp =  __pmHandleToPtr(ctx);
+
+    sts = pmNameAll_ctx(ctxp, pmid, namelist);
+
+    if (ctxp != NULL)
+	PM_UNLOCK(ctxp->c_lock);
 
     return sts;
 }
@@ -3003,7 +2937,7 @@ TraversePMNS_local(__pmContext *ctxp, char *name, int *numnames, char ***namelis
     int		nchildren;
     char	**enfants;
 
-    if ((nchildren = getchildren(ctxp, 0, name, &enfants, NULL)) < 0)
+    if ((nchildren = getchildren(ctxp, name, &enfants, NULL)) < 0)
 	return nchildren;
 
     if (nchildren > 0) {
@@ -3061,28 +2995,32 @@ TraversePMNS_local(__pmContext *ctxp, char *name, int *numnames, char ***namelis
     return sts < 0 ? sts : *numnames;
 }
 
+/*
+ * Note:
+ * 	On entry hold pmns_lock and maybe ctxp->c_lock.
+ * 	On return both pmns_lock and maybe ctxp->c_lock have been released.
+ */
 static int
-TraversePMNS(const char *name, void(*func)(const char *), void(*func_r)(const char *, void *), void *closure)
+TraversePMNS(__pmContext *ctxp, const char *name, void(*func)(const char *), void(*func_r)(const char *, void *), void *closure)
 {
     int		sts;
     int		numnames = 0;
     int		pmns_location;
-    __pmContext  *ctxp;
-    ctx_ctl_t	ctx_ctl = { NULL, 0, 0 };
 
-    lock_ctx_and_pmns(NULL, &ctx_ctl);
-    ctxp = ctx_ctl.ctxp;
+    if (ctxp != NULL)
+	PM_ASSERT_IS_LOCKED(ctxp->c_lock);
+    PM_ASSERT_IS_LOCKED(pmns_lock);
 
-    pmns_location = pmGetPMNSLocation_ctx(ctx_ctl.ctxp);
+    pmns_location = pmGetPMNSLocation_ctx(ctxp);
 
     if (pmns_location < 0) {
 	sts = pmns_location;
-	goto pmapi_return;
+	goto unlock_return;
     }
 
     if (name == NULL)  {
 	sts = PM_ERR_NAME;
-	goto pmapi_return;
+	goto unlock_return;
     }
 
     if (pmns_location == PMNS_LOCAL || pmns_location == PMNS_ARCHIVE) {
@@ -3100,14 +3038,9 @@ TraversePMNS(const char *name, void(*func)(const char *), void(*func_r)(const ch
 	 * doing the callback, which implies we have to release the
 	 * pmns_lock as well
 	 */
-	if (ctx_ctl.need_pmns_unlock) {
-	    PM_UNLOCK(pmns_lock);
-	    ctx_ctl.need_pmns_unlock = 0;
-	}
-	if (ctx_ctl.need_ctx_unlock) {
-	    PM_UNLOCK(ctx_ctl.ctxp->c_lock);
-	    ctx_ctl.need_ctx_unlock = 0;
-	}
+	PM_UNLOCK(pmns_lock);
+	if (ctxp != NULL)
+	    PM_UNLOCK(ctxp->c_lock);
 
 	/*
 	 * Pass 2 ... do the callbacks
@@ -3121,6 +3054,7 @@ TraversePMNS(const char *name, void(*func)(const char *), void(*func_r)(const ch
 	}
 	if (namelist != NULL)
 	    free(namelist);
+	goto pmapi_return;
     }
     else {
 	__pmPDU      *pb;
@@ -3128,12 +3062,12 @@ TraversePMNS(const char *name, void(*func)(const char *), void(*func_r)(const ch
 	/* As we have PMNS_REMOTE there must be a current host context */
 	if (ctxp == NULL) {
 	    sts = PM_ERR_NOCONTEXT;
-	    goto pmapi_return;
+	    goto unlock_return;
 	}
 	sts = __pmSendTraversePMNSReq(ctxp->c_pmcd->pc_fd, __pmPtrToHandle(ctxp), name);
 	if (sts < 0) {
 	    sts = __pmMapErrno(sts);
-	    goto pmapi_return;
+	    goto unlock_return;
 	}
 	else {
 	    int		i;
@@ -3150,14 +3084,9 @@ PM_FAULT_POINT("libpcp/" __FILE__ ":4", PM_FAULT_CALL);
 	     * doing the callback, which implies we have to release the
 	     * pmns_lock as well
 	     */
-	    if (ctx_ctl.need_pmns_unlock) {
-		PM_UNLOCK(pmns_lock);
-		ctx_ctl.need_pmns_unlock = 0;
-	    }
-	    if (ctx_ctl.need_ctx_unlock) {
-		PM_UNLOCK(ctx_ctl.ctxp->c_lock);
-		ctx_ctl.need_ctx_unlock = 0;
-	    }
+	    PM_UNLOCK(pmns_lock);
+	    if (ctxp != NULL)
+		PM_UNLOCK(ctxp->c_lock);
 
 	    if (sts == PDU_PMNS_NAMES) {
 		sts = __pmDecodeNameList(pb, &numnames, 
@@ -3229,13 +3158,15 @@ PM_FAULT_POINT("libpcp/" __FILE__ ":4", PM_FAULT_CALL);
 	    }
 	}
     }
+    goto pmapi_return;
+
+unlock_return:
+
+    PM_UNLOCK(pmns_lock);
+    if (ctxp != NULL)
+	PM_UNLOCK(ctxp->c_lock);
 
 pmapi_return:
-
-    if (ctx_ctl.need_pmns_unlock)
-	PM_UNLOCK(pmns_lock);
-    if (ctx_ctl.need_ctx_unlock)
-	PM_UNLOCK(ctx_ctl.ctxp->c_lock);
 
     return sts < 0 ? sts : numnames;
 }
@@ -3244,14 +3175,20 @@ int
 pmTraversePMNS(const char *name, void(*func)(const char *))
 {
     int		sts;
-
-    PM_INIT_LOCKS();
-    PM_LOCK(pmns_pmapi_lock);		/* demand PMAPI mutual exclusion */
+    int		ctx;
+    __pmContext	*ctxp = NULL;
 
     if (pmDebugOptions.pmapi)
 	fprintf(stderr, "pmTraversePMNS(%s, ...) <:", name);
 
-    sts = TraversePMNS(name, func, NULL, NULL);
+    PM_INIT_LOCKS();
+    ctx = pmWhichContext();
+    if (ctx >= 0)
+	ctxp =  __pmHandleToPtr(ctx);
+    PM_LOCK(pmns_lock);
+
+    sts = TraversePMNS(ctxp, name, func, NULL, NULL);
+    /* Note: pmns_lock and maybe ctxp->c_lock have been freed */
 
     if (pmDebugOptions.pmapi) {
 	fprintf(stderr, ":> returns ");
@@ -3263,15 +3200,39 @@ pmTraversePMNS(const char *name, void(*func)(const char *))
 	}
     }
 
-    PM_UNLOCK(pmns_pmapi_lock);
-
     return sts;
 }
 
 int
 pmTraversePMNS_r(const char *name, void(*func)(const char *, void *), void *closure)
 {
-    return TraversePMNS(name, NULL, func, closure);
+    int		sts;
+    int		ctx;
+    __pmContext	*ctxp = NULL;
+
+    if (pmDebugOptions.pmapi)
+	fprintf(stderr, "pmTraversePMNS_r(%s, ...) <:", name);
+
+    PM_INIT_LOCKS();
+    ctx = pmWhichContext();
+    if (ctx >= 0)
+	ctxp =  __pmHandleToPtr(ctx);
+    PM_LOCK(pmns_lock);
+    
+    sts = TraversePMNS(ctxp, name, NULL, func, closure);
+    /* Note: pmns_lock and maybe ctxp->c_lock have been freed */
+
+    if (pmDebugOptions.pmapi) {
+	fprintf(stderr, ":> returns ");
+	if (sts >= 0)
+	    fprintf(stderr, "%d\n", sts);
+	else {
+	    char	errmsg[PM_MAXERRMSGLEN];
+	    fprintf(stderr, "%s\n", pmErrStr_r(sts, errmsg, sizeof(errmsg)));
+	}
+    }
+
+    return sts;
 }
 
 int
@@ -3282,14 +3243,16 @@ pmTrimNameSpace(void)
     __pmHashCtl	*hcp;
     __pmHashNode *hp;
     int		pmns_location;
-    ctx_ctl_t	ctx_ctl = { NULL, 0, 0 };
+    int		ctx;
+    __pmContext	*ctxp = NULL;
 
     PM_INIT_LOCKS();
-    PM_LOCK(pmns_pmapi_lock);		/* demand PMAPI mutual exclusion */
+    ctx = pmWhichContext();
+    if (ctx >= 0)
+	ctxp =  __pmHandleToPtr(ctx);
+    PM_LOCK(pmns_lock);
 
-    lock_ctx_and_pmns(NULL, &ctx_ctl);
-
-    pmns_location = pmGetPMNSLocation_ctx(ctx_ctl.ctxp);
+    pmns_location = pmGetPMNSLocation_ctx(ctxp);
     if (pmns_location < 0) {
 	sts = pmns_location;
 	goto pmapi_return;
@@ -3301,12 +3264,11 @@ pmTrimNameSpace(void)
     }
 
     /* use PM_TPD() for PMNS_LOCAL (or PMNS_ARCHIVE) ... */
-    PM_INIT_LOCKS();
 
-    if (ctx_ctl.ctxp == NULL) {
+    if (ctxp == NULL) {
 	sts = PM_ERR_NOCONTEXT;
     }
-    else if (ctx_ctl.ctxp->c_type != PM_CONTEXT_ARCHIVE) {
+    else if (ctxp->c_type != PM_CONTEXT_ARCHIVE) {
 	if (havePmLoadCall) {
 	    /*
 	     * unset all of the marks, this will undo the effects of
@@ -3326,7 +3288,7 @@ pmTrimNameSpace(void)
 	     * (2) clear the marks for those metrics defined in the archive
 	     */
 	    mark_all(PM_TPD(curr_pmns), 1);
-	    hcp = &ctx_ctl.ctxp->c_archctl->ac_log->hashpmid;
+	    hcp = &ctxp->c_archctl->ac_log->hashpmid;
 
 	    for (i = 0; i < hcp->hsize; i++) {
 		for (hp = hcp->hash[i]; hp != NULL; hp = hp->next) {
@@ -3339,12 +3301,9 @@ pmTrimNameSpace(void)
 
 pmapi_return:
 
-    if (ctx_ctl.need_pmns_unlock)
-	PM_UNLOCK(pmns_lock);
-    if (ctx_ctl.need_ctx_unlock)
-	PM_UNLOCK(ctx_ctl.ctxp->c_lock);
-
-    PM_UNLOCK(pmns_pmapi_lock);
+    PM_UNLOCK(pmns_lock);
+    if (ctxp != NULL)
+	PM_UNLOCK(ctxp->c_lock);
 
     return sts;
 }
@@ -3356,11 +3315,16 @@ void
 __pmDumpNameSpace(FILE *f, int verbosity)
 {
     int		pmns_location;
-    ctx_ctl_t	ctx_ctl = { NULL, 0, 0 };
+    int		ctx;
+    __pmContext	*ctxp = NULL;
 
-    lock_ctx_and_pmns(NULL, &ctx_ctl);
+    PM_INIT_LOCKS();
+    ctx = pmWhichContext();
+    if (ctx >= 0)
+	ctxp =  __pmHandleToPtr(ctx);
+    PM_LOCK(pmns_lock);
 
-    pmns_location = pmGetPMNSLocation_ctx(ctx_ctl.ctxp);
+    pmns_location = pmGetPMNSLocation_ctx(ctxp);
 
     if (pmns_location < 0) {
 	char	msgbuf[PM_MAXERRMSGLEN];
@@ -3372,14 +3336,15 @@ __pmDumpNameSpace(FILE *f, int verbosity)
 
     dumptree(f, 0, PM_TPD(curr_pmns)->root, verbosity);
 
-    if (ctx_ctl.need_pmns_unlock)
-	PM_UNLOCK(pmns_lock);
-    if (ctx_ctl.need_ctx_unlock)
-	PM_UNLOCK(ctx_ctl.ctxp->c_lock);
+    PM_UNLOCK(pmns_lock);
+    if (ctxp != NULL)
+	PM_UNLOCK(ctxp->c_lock);
 }
 
 /*
  * helper method ... linux_proc PMDA seems to be the only caller
+ * Note: no locking here as we assume the caller holds
+ *       whatever locks are needed to protect node
  */
 void
 __pmDumpNameNode(FILE *f, const __pmnsNode *node, int verbosity)
