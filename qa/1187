@@ -148,6 +148,61 @@ echo "Zero sample delay"
 pcp -z --archive "$here/archives/pcp-dstat" dstat --cpu 0 1
 echo "exit status: $?"
 
+# Display labels can be shared by distinct metrics in the same plugin.
+echo
+echo "Repeated column labels"
+mkdir -p "$tmp.home/.pcp/dstat" || exit 1
+for plugin in qaplain qagroup
+do
+    cat >"$tmp.home/.pcp/dstat/$plugin" <<EOF
+[$plugin]
+type = raw
+width = 6
+printtype = decimal
+low = hinv.ncpu
+low.label = same
+high = hinv.ncpu * 3
+high.label = same
+EOF
+done
+echo "grouptype = 2" >>"$tmp.home/.pcp/dstat/qagroup"
+HOME="$tmp.home" pcp -z --archive "$here/archives/pcp-dstat" --origin=+0.1 \
+    dstat --nocolor --qaplain --qagroup 1 1 >"$tmp.out" || exit 1
+awk '/^[[:space:]]*[0-9]/ { gsub(/\|/, " "); print $1, $2, $3, $4 }' "$tmp.out"
+
+# Archive replay normally disables intermediate updates. Use the archive
+# for metric definitions and supply one reading per second to the display.
+echo
+echo "Missing final sample"
+PCP_ARCHIVE="$here/archives/pcp-dstat" "$PCP_PYTHON_PROG" - \
+    "$PCP_BINADM_DIR/pcp-dstat" --nocolor --sys --disk -D vda 2 <<'PY' || exit 1
+import contextlib
+import io
+import runpy
+import sys
+
+sys.argv.pop(0)
+tool = runpy.run_path(sys.argv[0])['DstatTool'](sys.argv[1:])
+tool.update = True
+results = {}
+tool.pmfg.fetch = lambda: None
+tool.pmconfig.get_ranked_results = lambda: results
+
+# For both --sys and --disk, omit the second column at t=2 and the
+# first at t=6. Only the next two readings belong in each reported mean.
+samples = [(None, None), (9, 18), (12, None), (30, 60), (36, 72),
+           (9, 18), (None, 24), (42, 84), (48, 96)]
+for tick, pair in enumerate(samples):
+    for plugin in tool.totlist:
+        for name, value in zip(plugin.mgroup, pair):
+            results[name] = [] if value is None else [(1, 'vda', value)]
+    with contextlib.redirect_stdout(io.StringIO()) as output:
+        tool.perform(tick)
+    if tick in (4, 8):
+        print(' '.join(output.getvalue().split()))
+tool.update = False
+PY
+
 # success, -D all done
 status=0
 exit
