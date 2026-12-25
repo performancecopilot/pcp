@@ -3979,7 +3979,11 @@ __dmtraverse(__pmContext *ctxp, const char *name, char ***namelist)
 		pmNoMem("__dmtraverse: list", sts*sizeof(list[0]), PM_FATAL_ERR);
 		/*NOTREACHED*/
 	    }
-	    list[sts-1] = cp->mlist[i].name;
+	    if ((list[sts-1] = strdup(cp->mlist[i].name)) == NULL) {
+		PM_UNLOCK(registered.mutex);
+		pmNoMem("__dmtraverse: list[]", strlen(cp->mlist[i].name)+1, PM_FATAL_ERR);
+		/*NOTREACHED*/
+	    }
 	    if (pmDebugOptions.derive)
 	    	fprintf(stderr, "__dmtraverse: name=\"%s\" added \"%s\"\n", name, list[sts-1]);
 	}
