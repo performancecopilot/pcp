@@ -1,17 +1,17 @@
 QA output created by 888
 
 ipc.shm.tot
-    Data Type: 32-bit unsigned int  InDom: PM_INDOM_NULL 0xffffffff
+    Data Type: 64-bit unsigned int  InDom: PM_INDOM_NULL 0xffffffff
     Semantics: instant  Units: byte
     value 36864
 
 ipc.shm.rss
-    Data Type: 32-bit unsigned int  InDom: PM_INDOM_NULL 0xffffffff
+    Data Type: 64-bit unsigned int  InDom: PM_INDOM_NULL 0xffffffff
     Semantics: instant  Units: byte
     value 409600
 
 ipc.shm.swp
-    Data Type: 32-bit unsigned int  InDom: PM_INDOM_NULL 0xffffffff
+    Data Type: 64-bit unsigned int  InDom: PM_INDOM_NULL 0xffffffff
     Semantics: instant  Units: byte
     value 36864000
 
@@ -46,7 +46,7 @@ ipc.shm.perms
     inst [0 or "0"] value 570
 
 ipc.shm.segsz
-    Data Type: 32-bit unsigned int  InDom: 60.28 0xf00001c
+    Data Type: 64-bit unsigned int  InDom: 60.28 0xf00001c
     Semantics: discrete  Units: byte
     inst [0 or "0"] value 666
 

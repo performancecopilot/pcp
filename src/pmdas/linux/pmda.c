@@ -5652,17 +5652,17 @@ static pmdaMetric metrictab[] = {
 
 /* ipc.shm.tot */
   { NULL,
-    { PMDA_PMID(CLUSTER_SHM_INFO, 0), PM_TYPE_U32, PM_INDOM_NULL, PM_SEM_INSTANT,
+    { PMDA_PMID(CLUSTER_SHM_INFO, 0), PM_TYPE_U64, PM_INDOM_NULL, PM_SEM_INSTANT,
     PMDA_PMUNITS(1,0,0,PM_SPACE_BYTE,0,0)}},
 
 /* ipc.shm.rss */
   { NULL,
-    { PMDA_PMID(CLUSTER_SHM_INFO, 1), PM_TYPE_U32, PM_INDOM_NULL, PM_SEM_INSTANT,
+    { PMDA_PMID(CLUSTER_SHM_INFO, 1), PM_TYPE_U64, PM_INDOM_NULL, PM_SEM_INSTANT,
     PMDA_PMUNITS(1,0,0,PM_SPACE_BYTE,0,0)}},
 
 /* ipc.shm.swp */
   { NULL,
-    { PMDA_PMID(CLUSTER_SHM_INFO, 2), PM_TYPE_U32, PM_INDOM_NULL, PM_SEM_INSTANT,
+    { PMDA_PMID(CLUSTER_SHM_INFO, 2), PM_TYPE_U64, PM_INDOM_NULL, PM_SEM_INSTANT,
     PMDA_PMUNITS(1,0,0,PM_SPACE_BYTE,0,0)}},
 
 /* ipc.shm.used_ids */
@@ -5687,7 +5687,7 @@ static pmdaMetric metrictab[] = {
 
 /* ipc.shm.max_segsz */
   { NULL,
-    { PMDA_PMID(CLUSTER_SHM_LIMITS, 0), PM_TYPE_U32, PM_INDOM_NULL, PM_SEM_DISCRETE,
+    { PMDA_PMID(CLUSTER_SHM_LIMITS, 0), PM_TYPE_U64, PM_INDOM_NULL, PM_SEM_DISCRETE,
     PMDA_PMUNITS(1,0,0,PM_SPACE_BYTE,0,0)}},
 
 /* ipc.shm.min_segsz */
@@ -5707,7 +5707,7 @@ static pmdaMetric metrictab[] = {
 
 /* ipc.shm.max_shmsys */
   { NULL,
-    { PMDA_PMID(CLUSTER_SHM_LIMITS, 4), PM_TYPE_U32, PM_INDOM_NULL, PM_SEM_DISCRETE,
+    { PMDA_PMID(CLUSTER_SHM_LIMITS, 4), PM_TYPE_U64, PM_INDOM_NULL, PM_SEM_DISCRETE,
     PMDA_PMUNITS(0,0,0,0,0,0)}},
 
 /*
@@ -5732,7 +5732,7 @@ static pmdaMetric metrictab[] = {
 
 /* ipc.shm.segsz */
   { NULL,
-    { PMDA_PMID(CLUSTER_SHM_STAT,3), PM_TYPE_U32, IPC_STAT_INDOM, PM_SEM_DISCRETE, 
+    { PMDA_PMID(CLUSTER_SHM_STAT,3), PM_TYPE_U64, IPC_STAT_INDOM, PM_SEM_DISCRETE, 
     PMDA_PMUNITS(1,0,0,PM_SPACE_BYTE,0,0) }, },
 
 /* ipc.shm.nattch */
@@ -9748,7 +9748,7 @@ linux_fetchCallBack(pmdaMetric *mdesc, unsigned int inst, pmAtomValue *atom)
 	    atom->ul = shmp->perms;
 	    break;
 	case 3:	/* ipc.shm.segsz */
-	    atom->ul = shmp->bytes;
+	    atom->ull = shmp->bytes;
 	    break;
 	case 4:	/* ipc.shm.nattch */
 	    atom->ul = shmp->nattach;
@@ -9881,13 +9881,13 @@ linux_fetchCallBack(pmdaMetric *mdesc, unsigned int inst, pmAtomValue *atom)
     case CLUSTER_SHM_INFO:
 	switch (item) {
 	case 0: /* ipc.shm.tot */
-	    atom->ul = shm_info.shm_tot;
+	    atom->ull = shm_info.shm_tot;
 	    break;
 	case 1: /* ipc.shm.rss */
-	    atom->ul = shm_info.shm_rss;
+	    atom->ull = shm_info.shm_rss;
 	    break;
 	case 2: /* ipc.shm.swp */
-	    atom->ul = shm_info.shm_swp;
+	    atom->ull = shm_info.shm_swp;
 	    break;
 	case 3: /* ipc.shm.used_ids */
 	    atom->ul = shm_info.used_ids;
@@ -9962,7 +9962,7 @@ linux_fetchCallBack(pmdaMetric *mdesc, unsigned int inst, pmAtomValue *atom)
     case CLUSTER_SHM_LIMITS:
 	switch (item) {
 	case 0:	/* ipc.shm.max_segsz */
-	    atom->ul = shm_limits.shmmax;
+	    atom->ull = shm_limits.shmmax;
 	    break;
 	case 1:	/* ipc.shm.min_segsz */
 	    atom->ul = shm_limits.shmmin;
@@ -9974,7 +9974,7 @@ linux_fetchCallBack(pmdaMetric *mdesc, unsigned int inst, pmAtomValue *atom)
 	    atom->ul = shm_limits.shmseg;
 	    break;
 	case 4:	/* ipc.shm.max_shmsys */
-	    atom->ul = shm_limits.shmall;
+	    atom->ull = shm_limits.shmall;
 	    break;
 	default:
 	    return PM_ERR_PMID;
