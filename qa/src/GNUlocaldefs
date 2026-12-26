@@ -138,7 +138,8 @@ PYTHONFILES = \
 	mergelabels.python mergelabelsets.python \
 	bcc_version_check.python sort_xml.python labelsets.python \
 	labelsets_memleak.python labels_changing.python \
-	bcc_netproc.python key_server_proxy.python pythonserver.python
+	bcc_netproc.python key_server_proxy.python pythonserver.python \
+	test_pmproxy_health.python
 # not installed:
 PYFILES = $(shell echo $(PYTHONFILES) | sed -e 's/\.python/.py/g')
 else

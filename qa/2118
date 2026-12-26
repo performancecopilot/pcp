@@ -1,0 +1,68 @@
+#!/bin/sh
+# PCP QA Test No. 2118
+# Exercise overlapping pmproxy /health probes - these share one check of
+# pmcd, and do not hold up other requests when pmcd is slow to respond.
+#
+# Copyright (c) 2026 Jalal Al-Rashdi.  All Rights Reserved.
+#
+
+seq=`basename $0`
+echo "QA output created by $seq"
+
+# get standard environment, filters and checks
+. ./common.python
+
+_check_python3
+
+# pmproxy without libuv does not provide the REST APIs; libuv also
+# guards installation of the pmseries binary
+test -x $PCP_BIN_DIR/pmseries || _notrun "need libuv for pmproxy REST APIs"
+
+pyscript=$here/src/test_pmproxy_health.python
+signal=$PCP_BINADM_DIR/pmsignal
+status=1	# failure is the default!
+username=`id -u -n`
+webport=`_find_free_port`
+slowport=`_find_free_port 10000`
+webpid=
+
+_cleanup()
+{
+    if [ -n "$webpid" ]
+    then
+	$signal -s TERM $webpid >/dev/null 2>&1
+	wait $webpid >/dev/null 2>&1
+	webpid=
+    fi
+    cd $here
+    $sudo rm -rf $tmp $tmp.*
+}
+
+trap "_cleanup; exit \$status" 0 1 2 3 15
+
+# real QA test starts here
+cat <<EOF > $tmp.conf
+[health]
+pmcd_host = 127.0.0.1:$slowport
+EOF
+
+# a PMDA installation that is in progress, so that the startup and
+# readiness probes sharing a check have different outcomes
+mkdir -p $tmp.d/pmdas/simple || _exit 1
+touch $tmp.d/pmdas/simple/.NeedInstall
+
+PCP_RUN_DIR=$tmp.d PCP_TMP_DIR=$tmp.d PCP_PMDAS_DIR=$tmp.d/pmdas \
+    $PCP_BINADM_DIR/pmproxy -f -A -t -U $username -c $tmp.conf \
+	-p $webport -s $tmp.d/pmproxy.socket -l $tmp.log &
+webpid=$!
+echo "pmproxy pid=$webpid port=$webport slowport=$slowport" >>$seq_full
+
+_wait_for_pmproxy $webport $tmp.log || _exit 1
+
+$python $pyscript --port $webport --slow-port $slowport \
+    --pmcd-port ${PMCD_PORT:-44321}
+sts=$?
+cat $tmp.log >>$seq_full
+[ $sts -eq 0 ] && status=0
+
+exit
