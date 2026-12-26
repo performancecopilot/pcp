@@ -34,11 +34,19 @@ typedef struct pmHealthRestCommand {
     pmHealthRestKey	key;
 } pmHealthRestCommand;
 
-typedef struct pmHealthBaton {
-    uv_work_t		work;
+/* a client waiting for the outcome of a check */
+typedef struct pmHealthWaiter {
+    struct pmHealthWaiter	*next;
     struct client	*client;
     pmHealthRestKey	restkey;
-    const char		*failure;	/* reason for failure, else NULL */
+} pmHealthWaiter;
+
+typedef struct pmHealthBaton {
+    uv_work_t		work;
+    sds			host;		/* pmcd to be checked */
+    int			connected;	/* pmcd is accepting connections */
+    int			installing;	/* PMDA installation in progress */
+    pmHealthWaiter	*waiters;	/* accessed from event loop only */
 } pmHealthBaton;
 
 static const pmHealthRestCommand commands[] = {
@@ -49,6 +57,7 @@ static const pmHealthRestCommand commands[] = {
 };
 
 static sds pmhealth_pmcd_host;	/* pmcd to be checked, NULL if none */
+static pmHealthBaton *pmhealth_active;	/* check in progress, else NULL */
 
 /* Markers from the pmcd startup script - see _pmda_enact in rc_pmcd */
 static const char * const install_markers[] = {
@@ -76,15 +85,16 @@ pmhealth_reply(struct client *client, http_code_t code, const char *failure)
  * interest when it is the local pmcd that is being checked.
  */
 static int
-pmhealth_local_pmcd(void)
+pmhealth_local_pmcd(const char *host)
 {
     __pmHashCtl		attrs;
     __pmHostSpec	*hosts = NULL;
+    __pmSockAddr	*addr = NULL;
     char		*msg = NULL;
     int			sts, count = 0;
 
     __pmHashInit(&attrs);
-    if ((sts = __pmParseHostAttrsSpec(pmhealth_pmcd_host,
+    if ((sts = __pmParseHostAttrsSpec(host,
 				&hosts, &count, &attrs, &msg)) < 0) {
 	free(msg);
 	return 0;
@@ -93,8 +103,13 @@ pmhealth_local_pmcd(void)
 	sts = 0;
     else if (hosts[0].nports < 0)	/* local: or unix: domain socket */
 	sts = 1;
+    else if ((addr = __pmStringToSockAddr(hosts[0].name)) != NULL &&
+	     __pmSockAddrIsLoopBack(addr))	/* 127.0.0.1 or ::1 */
+	sts = 1;
     else
 	sts = (__pmIsLocalhost(hosts[0].name) == 1);
+    if (addr)
+	__pmSockAddrFree(addr);
     __pmFreeHostAttrsSpec(hosts, count, &attrs);
     __pmHashClear(&attrs);
     return sts;
@@ -130,16 +145,16 @@ pmhealth_install_pending(void)
 }
 
 static int
-pmhealth_connect_pmcd(void)
+pmhealth_connect_pmcd(const char *host)
 {
     int			ctx, saved;
 
     saved = pmWhichContext();		/* preserve any caller context */
-    if ((ctx = pmNewContext(PM_CONTEXT_HOST, pmhealth_pmcd_host)) >= 0)
+    if ((ctx = pmNewContext(PM_CONTEXT_HOST, host)) >= 0)
 	pmDestroyContext(ctx);
     else if (pmDebugOptions.http)
 	fprintf(stderr, "%s: %s: %s\n", "pmhealth_connect_pmcd",
-			pmhealth_pmcd_host, pmErrStr(ctx));
+			host, pmErrStr(ctx));
     if (saved >= 0)
 	pmUseContext(saved);
     return ctx;
@@ -151,11 +166,11 @@ pmhealth_check(uv_work_t *work)
 {
     pmHealthBaton	*baton = (pmHealthBaton *)work->data;
 
-    if (pmhealth_connect_pmcd() < 0)
-	baton->failure = "pmcd is not accepting connections";
-    else if (baton->restkey == RESTKEY_STARTUP &&
-	     pmhealth_local_pmcd() && pmhealth_install_pending())
-	baton->failure = "PMDA installation is in progress";
+    if (pmhealth_connect_pmcd(baton->host) < 0)
+	return;
+    baton->connected = 1;
+    baton->installing = pmhealth_local_pmcd(baton->host) &&
+			pmhealth_install_pending();
 }
 
 /* runs in the main event loop, after pmhealth_check has completed */
@@ -163,16 +178,34 @@ static void
 pmhealth_check_done(uv_work_t *work, int status)
 {
     pmHealthBaton	*baton = (pmHealthBaton *)work->data;
-    struct client	*client = baton->client;
+    pmHealthWaiter	*waiter;
+    struct client	*client;
+    const char		*failure;
 
-    if (status == 0)
-	pmhealth_reply(client, baton->failure ?
+    pmhealth_active = NULL;
+    while ((waiter = baton->waiters) != NULL) {
+	baton->waiters = waiter->next;
+	client = waiter->client;
+
+	if (!baton->connected)
+	    failure = "pmcd is not accepting connections";
+	else if (baton->installing && waiter->restkey == RESTKEY_STARTUP)
+	    failure = "PMDA installation is in progress";
+	else
+	    failure = NULL;
+
+	/* the client may have given up waiting and disconnected */
+	if (status == 0 && !client_is_closed(client))
+	    pmhealth_reply(client, failure ?
 			HTTP_STATUS_SERVICE_UNAVAILABLE : HTTP_STATUS_OK,
-			baton->failure);
-    free(baton);
+			failure);
+	free(waiter);
 
-    /* release lock of pmhealth_request_done */
-    client_put(client);
+	/* release lock of pmhealth_request_done */
+	client_put(client);
+    }
+    sdsfree(baton->host);
+    free(baton);
 }
 
 static int
@@ -194,7 +227,8 @@ static int
 pmhealth_request_done(struct client *client)
 {
     const pmHealthRestCommand	*command = client->u.http.data;
-    pmHealthBaton		*baton;
+    pmHealthBaton		*baton = pmhealth_active;
+    pmHealthWaiter		*waiter;
 
     if (client->u.http.parser.status_code) {
 	pmhealth_reply(client, client->u.http.parser.status_code,
@@ -221,19 +255,33 @@ pmhealth_request_done(struct client *client)
 	return 0;
     }
 
-    if ((baton = calloc(1, sizeof(*baton))) == NULL) {
+    if ((waiter = calloc(1, sizeof(*waiter))) == NULL ||
+	(baton == NULL && (baton = calloc(1, sizeof(*baton))) == NULL)) {
+	free(waiter);
 	pmhealth_reply(client, HTTP_STATUS_INTERNAL_SERVER_ERROR,
 			"out of memory");
 	return 0;
     }
-    baton->work.data = baton;
-    baton->client = client;
-    baton->restkey = command->key;
 
     /* reference to prevent freeing while waiting for the worker thread */
     client_get(client);
-    uv_queue_work(client->proxy->events, &baton->work,
+    waiter->client = client;
+    waiter->restkey = command->key;
+    waiter->next = baton->waiters;
+    baton->waiters = waiter;
+
+    /*
+     * Requests arriving during a check share its outcome, so that probes
+     * never use more than one of the worker threads (these are shared with
+     * the other servlets, and are held for some time if pmcd is hung).
+     */
+    if (pmhealth_active == NULL) {
+	pmhealth_active = baton;
+	baton->work.data = baton;
+	baton->host = sdsdup(pmhealth_pmcd_host);
+	uv_queue_work(client->proxy->events, &baton->work,
 			pmhealth_check, pmhealth_check_done);
+    }
     return 0;
 }
 

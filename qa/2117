@@ -95,6 +95,15 @@ mv $tmp.d/pmdas/simple/.NeedInstall $tmp.d/pmdas/simple/.NeedInstall.pending
 _probes
 
 echo
+echo "=== PMDA installation running, numeric pmcd address ==="
+_stop_pmproxy
+_start_pmproxy <<EOF
+[health]
+pmcd_host = 127.0.0.1
+EOF
+_probes
+
+echo
 echo "=== PMDA installation failed ==="
 mv $tmp.d/pmdas/simple/.NeedInstall.pending $tmp.d/pmdas/simple/.NeedInstall.failed
 _probes

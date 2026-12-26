@@ -129,7 +129,7 @@ The pmproxy daemon listens on this port and exposes the REST [PMWEBAPI(3)](https
 
 It also provides health probes on this port, for use by container orchestration systems:
 
-- `/health/startup`: pmcd is accepting connections, and installation of any requested PMDAs has finished
+- `/health/startup`: pmcd is accepting connections, and (for the local pmcd) installation of any requested PMDAs has finished
 - `/health/liveness`: pmproxy is responding to requests
 - `/health/readiness`: pmcd is accepting connections
 

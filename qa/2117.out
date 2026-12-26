@@ -32,6 +32,17 @@ HTTP 200
 {"success":true}
 HTTP 200
 
+=== PMDA installation running, numeric pmcd address ===
+-- startup
+{"message":"PMDA installation is in progress","success":false}
+HTTP 503
+-- liveness
+{"success":true}
+HTTP 200
+-- readiness
+{"success":true}
+HTTP 200
+
 === PMDA installation failed ===
 -- startup
 {"success":true}
