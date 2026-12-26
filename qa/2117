@@ -1,0 +1,137 @@
+#!/bin/sh
+# PCP QA Test No. 2117
+# Exercise the pmproxy /health startup, liveness and readiness probes.
+#
+# Copyright (c) 2026 Jalal Al-Rashdi.  All Rights Reserved.
+#
+
+seq=`basename $0`
+echo "QA output created by $seq"
+
+# get standard environment, filters and checks
+. ./common.product
+. ./common.filter
+. ./common.check
+
+which curl >/dev/null 2>&1 || _notrun "no curl executable installed"
+
+# pmproxy without libuv does not provide the REST APIs; libuv also
+# guards installation of the pmseries binary
+test -x $PCP_BIN_DIR/pmseries || _notrun "need libuv for pmproxy REST APIs"
+
+username=`id -u -n`
+webpid=
+status=1	# failure is the default!
+
+_cleanup()
+{
+    _stop_pmproxy
+    cd $here
+    $sudo rm -rf $tmp $tmp.*
+}
+
+_stop_pmproxy()
+{
+    [ -z "$webpid" ] && return
+    $PCP_BINADM_DIR/pmsignal -s TERM $webpid >/dev/null 2>&1
+    wait $webpid >/dev/null 2>&1
+    webpid=
+}
+
+trap "_cleanup; exit \$status" 0 1 2 3 15
+
+# start pmproxy using the configuration from stdin, and a private PMDAs
+# directory so that marker files there do not affect the local pmcd
+#
+_start_pmproxy()
+{
+    cat >$tmp.conf
+    webport=`_find_free_port`
+    PCP_RUN_DIR=$tmp.d PCP_TMP_DIR=$tmp.d PCP_PMDAS_DIR=$tmp.d/pmdas \
+	$PCP_BINADM_DIR/pmproxy -f -A -t -U $username -c $tmp.conf \
+	    -p $webport -s $tmp.d/pmproxy.socket -l $tmp.log &
+    webpid=$!
+    echo "pmproxy pid=$webpid port=$webport" >>$seq_full
+    _wait_for_pmproxy $webport $tmp.log || _exit 1
+}
+
+# usage: _request path [curl args]
+#
+_request()
+{
+    path=$1
+    shift
+    curl -s "$@" -w 'HTTP %{http_code}\n' "http://localhost:$webport$path" \
+    | tr -d '\r'
+}
+
+_probes()
+{
+    for probe in startup liveness readiness
+    do
+	echo "-- $probe"
+	_request /health/$probe
+    done
+}
+
+mkdir -p $tmp.d/pmdas/sample $tmp.d/pmdas/simple || _exit 1
+
+# real QA test starts here
+echo "=== local pmcd running, default configuration ==="
+_start_pmproxy <<EOF
+[pmproxy]
+http.enabled = true
+EOF
+_probes
+
+echo
+echo "=== PMDA installation requested ==="
+touch $tmp.d/pmdas/simple/.NeedInstall
+_probes
+
+echo
+echo "=== PMDA installation running ==="
+mv $tmp.d/pmdas/simple/.NeedInstall $tmp.d/pmdas/simple/.NeedInstall.pending
+_probes
+
+echo
+echo "=== PMDA installation failed ==="
+mv $tmp.d/pmdas/simple/.NeedInstall.pending $tmp.d/pmdas/simple/.NeedInstall.failed
+_probes
+
+echo
+echo "=== other requests ==="
+echo "-- HEAD"
+_request /health/readiness -I -o /dev/null
+echo "-- OPTIONS"
+_request /health/readiness -X OPTIONS
+echo "-- POST"
+_request /health/readiness -X POST -d dummy
+echo "-- unknown probe"
+_request /health/unknown -o /dev/null
+_stop_pmproxy
+
+echo
+echo "=== configured pmcd not running ==="
+touch $tmp.d/pmdas/simple/.NeedInstall
+_start_pmproxy <<EOF
+[health]
+pmcd_host = unix:$tmp.d/no.such.socket
+EOF
+_probes
+echo "-- HEAD"
+_request /health/readiness -I -o /dev/null
+_stop_pmproxy
+
+echo
+echo "=== pmcd not checked ==="
+_start_pmproxy <<EOF
+[health]
+pmcd_host =
+EOF
+_probes
+_stop_pmproxy
+
+# success, all done
+status=0
+exit

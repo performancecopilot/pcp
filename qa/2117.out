@@ -1,0 +1,79 @@
+QA output created by 2117
+=== local pmcd running, default configuration ===
+-- startup
+{"success":true}
+HTTP 200
+-- liveness
+{"success":true}
+HTTP 200
+-- readiness
+{"success":true}
+HTTP 200
+
+=== PMDA installation requested ===
+-- startup
+{"message":"PMDA installation is in progress","success":false}
+HTTP 503
+-- liveness
+{"success":true}
+HTTP 200
+-- readiness
+{"success":true}
+HTTP 200
+
+=== PMDA installation running ===
+-- startup
+{"message":"PMDA installation is in progress","success":false}
+HTTP 503
+-- liveness
+{"success":true}
+HTTP 200
+-- readiness
+{"success":true}
+HTTP 200
+
+=== PMDA installation failed ===
+-- startup
+{"success":true}
+HTTP 200
+-- liveness
+{"success":true}
+HTTP 200
+-- readiness
+{"success":true}
+HTTP 200
+
+=== other requests ===
+-- HEAD
+HTTP 200
+-- OPTIONS
+HTTP 200
+-- POST
+{"message":"method not allowed","success":false}
+HTTP 405
+-- unknown probe
+HTTP 400
+
+=== configured pmcd not running ===
+-- startup
+{"message":"pmcd is not accepting connections","success":false}
+HTTP 503
+-- liveness
+{"success":true}
+HTTP 200
+-- readiness
+{"message":"pmcd is not accepting connections","success":false}
+HTTP 503
+-- HEAD
+HTTP 503
+
+=== pmcd not checked ===
+-- startup
+{"success":true}
+HTTP 200
+-- liveness
+{"success":true}
+HTTP 200
+-- readiness
+{"success":true}
+HTTP 200

@@ -342,6 +342,22 @@ the
 configuration file.
 .PP
 The
+.I [health]
+section configures the health probes described in
+.BR PMWEBAPI (3).
+.I pmcd_host
+is the host specification of the
+.BR pmcd (1)
+that must be accepting connections for the startup and readiness
+probes to succeed.
+The default is
+.BR localhost ,
+and an empty value disables this check, for deployments of
+.B pmproxy
+without a
+.BR pmcd .
+.PP
+The
 .I [keys]
 section allows connection information for one or more backing
 key-value server processes to be configured (hostnames and ports).

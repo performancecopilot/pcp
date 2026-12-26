@@ -127,6 +127,33 @@ The pmcd daemon listens on this port and exposes the [PMAPI(3)](https://man7.org
 
 The pmproxy daemon listens on this port and exposes the REST [PMWEBAPI(3)](https://man7.org/linux/man-pages/man3/pmwebapi.3.html) to access metrics and/or receive remote logged archives.
 
+It also provides health probes on this port, for use by container orchestration systems:
+
+- `/health/startup`: pmcd is accepting connections, and installation of any requested PMDAs has finished
+- `/health/liveness`: pmproxy is responding to requests
+- `/health/readiness`: pmcd is accepting connections
+
+When pmcd is not one of the `PCP_SERVICES`, only pmproxy itself is checked. For example, in a Kubernetes pod specification:
+
+```yaml
+startupProbe:
+  httpGet:
+    path: /health/startup
+    port: 44322
+  timeoutSeconds: 5
+  failureThreshold: 30
+  periodSeconds: 10
+livenessProbe:
+  httpGet:
+    path: /health/liveness
+    port: 44322
+readinessProbe:
+  httpGet:
+    path: /health/readiness
+    port: 44322
+  timeoutSeconds: 5
+```
+
 ## Documentation
 
 [PCP books](https://pcp.readthedocs.io)

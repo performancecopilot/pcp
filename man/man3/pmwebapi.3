@@ -29,6 +29,8 @@ GET /search/...
 GET /pmapi/...
 .br
 POST /logger/...
+.br
+GET /health/...
 .hy
 .ad
 .ft 1
@@ -1447,6 +1449,58 @@ described in
 .BR LOGARCHIVE .
 The numeric volume (VOLID) to which these records is to be
 written is a mandatory part of the API endpoint.
+.SH HEALTH PROBES
+These interfaces report the health of
+.B pmproxy
+and, optionally, a
+.BR pmcd (1).
+They are designed for use as container orchestration system
+probes, where a response is considered healthy if it has an
+HTTP status code of 200, and unhealthy otherwise.
+.PP
+The
+.B pmcd
+that is checked can be set, or this check can be disabled, using the
+.I pmcd_host
+option in the
+.I [health]
+section of the
+.BR pmproxy (1)
+configuration file.
+By default it is the
+.B pmcd
+on the local host.
+.PP
+Responses are in JSON object form with a "success" field and,
+when unhealthy, a "message" field giving the reason.
+Requests using the HTTP HEAD method receive the same status code
+as GET, without the JSON response.
+.SS GET \fI/health/startup\fR
+Reports whether startup is complete.
+An HTTP status code of 503 (Service Unavailable) is returned until
+.B pmcd
+is accepting connections and, if it is on the local host, until any
+automated PMDA installations it is performing have finished.
+PMDA installations that were attempted and failed are ignored.
+.SS GET \fI/health/liveness\fR
+Reports whether
+.B pmproxy
+is responding to requests.
+The state of
+.B pmcd
+does not affect the response.
+.SS GET \fI/health/readiness\fR
+Reports whether requests for live performance data can be served.
+An HTTP status code of 503 (Service Unavailable) is returned while
+.B pmcd
+is not accepting connections.
+.SAMPLE
+$ curl -s http://localhost:44322/health/readiness | pmjson
+{
+    "message": "pmcd is not accepting connections",
+    "success": false
+}
+.ESAMPLE
 .SH NOTES
 For the REST APIs, errors generally result in HTTP-level
 error responses.
