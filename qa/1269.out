@@ -1,5 +1,17 @@
 QA output created by 1269
 pmval: invalid time window.
+NaN
+^ -- unexpected value
+
+pmval: invalid time window.
+nan
+^ -- unexpected value
+
+pmval: invalid time window.
+12:00:NaN
+      ^ -- unexpected value
+
+pmval: invalid time window.
 0
 ^ -- alignment specified by -A switch could not be applied
 

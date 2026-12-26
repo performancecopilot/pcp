@@ -175,7 +175,7 @@ parseInt(const char **spec, int min, int max, int *rslt)
 /* Recognise double precision float in the range min..max
    return: 1 == ok, min <= *rslt <= max, *spec points to following char
 	   0 == not found, *spec updated to strip blanks  */
-static double
+static int
 parseDouble(const char **spec, double min, double max, double *rslt)
 {
     const char	*scan = *spec;
@@ -187,7 +187,8 @@ parseDouble(const char **spec, double min, double max, double *rslt)
     tmp = (char *)scan;
     r = strtod(scan, &tmp);
     *spec = tmp;
-    if (scan == *spec || r < min || r > max) {
+    /* Test for inclusion in the range so that NaN is rejected. */
+    if (scan == *spec || !(r >= min && r <= max)) {
 	*spec = scan;
 	return 0;
     }
