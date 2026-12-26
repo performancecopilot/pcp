@@ -1486,6 +1486,7 @@ setup_http_module(struct proxy *proxy)
     register_servlet(proxy, &pmsearch_servlet);
     register_servlet(proxy, &pmseries_servlet);
     register_servlet(proxy, &pmwebapi_servlet);
+    register_servlet(proxy, &pmhealth_servlet);
 }
 
 void
