@@ -130,5 +130,8 @@ _do_work -h local: -t 123.456 -Z UTC
 # The start time ends in .403624, so the offset carries exactly one second.
 _do_work -a ../archives/omnibus_v3 -z -S +2msec -O +596376usec -t 0.1 -T 5sec
 
+# Check fractional seconds in absolute time specifications.
+_do_work -a ../archives/omnibus_v3 -z -O @16:51:01.001
+
 # success, all done
 exit
