@@ -180,6 +180,7 @@ import contextlib
 import io
 import runpy
 import sys
+from unittest.mock import patch
 
 sys.argv.pop(0)
 tool = runpy.run_path(sys.argv[0])['DstatTool'](sys.argv[1:])
@@ -196,8 +197,10 @@ for tick, pair in enumerate(samples):
     for plugin in tool.totlist:
         for name, value in zip(plugin.mgroup, pair):
             results[name] = [] if value is None else [(1, 'vda', value)]
-    with contextlib.redirect_stdout(io.StringIO()) as output:
-        tool.perform(tick)
+    # Use the simulated sample time for the missed-update check.
+    with patch('time.time', return_value=tool.inittime + tick):
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            tool.perform(tick)
     if tick in (4, 8):
         print(' '.join(output.getvalue().split()))
 tool.update = False
