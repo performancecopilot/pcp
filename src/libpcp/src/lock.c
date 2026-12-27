@@ -128,8 +128,6 @@ static char
 	return "pmns";
     else if (__pmIsPmnsFixLock(lock))
 	return "pmns_fix";
-    else if (__pmIsPmnsPmapiLock(lock))
-	return "pmns_pmapi";
     else if (__pmIsAFLock(lock))
 	return "AF";
     else if (__pmIsSecureclientLock(lock))

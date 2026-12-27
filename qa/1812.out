@@ -1,0 +1,109 @@
+QA output created by 1812
+
+=== -L
+pmTraversePMNS_r failed: Unknown metric name
+=== no matching metrics
+=== per-context derived metrics
+dometric: qa.pr.2863.context.foo
+dometric: qa.pr.2863.context.bar
+=== per-context derived metrics and destroy
+dometric(1): qa.pr.2863.context.foo
+dometric: destroying context 1
+dometric(1): qa.pr.2863.context.bar
+=== global derived metrics
+dometric: qa.pr.2863.global.foo
+dometric: qa.pr.2863.global.bar
+=== global derived metrics and destroy
+dometric(2): qa.pr.2863.global.foo
+dometric: destroying context 2
+dometric(2): qa.pr.2863.global.bar
+=== per-context and global derived metrics
+dometric: qa.pr.2863.global.foo
+dometric: qa.pr.2863.global.bar
+dometric: qa.pr.2863.context.foo
+=== per-context and global derived metrics and destroy
+dometric(3): qa.pr.2863.global.foo
+dometric: destroying context 3
+dometric(3): qa.pr.2863.global.bar
+dometric(3): qa.pr.2863.context.foo
+
+=== -L -N TMP.pmns
+pmTraversePMNS_r failed: Unknown metric name
+=== no matching metrics
+=== per-context derived metrics
+dometric: qa.pr.2863.context.foo
+dometric: qa.pr.2863.context.bar
+=== per-context derived metrics and destroy
+dometric(1): qa.pr.2863.context.foo
+dometric: destroying context 1
+dometric(1): qa.pr.2863.context.bar
+=== global derived metrics
+dometric: qa.pr.2863.global.foo
+dometric: qa.pr.2863.global.bar
+=== global derived metrics and destroy
+dometric(2): qa.pr.2863.global.foo
+dometric: destroying context 2
+dometric(2): qa.pr.2863.global.bar
+=== per-context and global derived metrics
+dometric: qa.pr.2863.global.foo
+dometric: qa.pr.2863.global.bar
+dometric: qa.pr.2863.context.foo
+=== per-context and global derived metrics and destroy
+dometric(3): qa.pr.2863.global.foo
+dometric: destroying context 3
+dometric(3): qa.pr.2863.global.bar
+dometric(3): qa.pr.2863.context.foo
+
+=== -h local:
+pmTraversePMNS_r failed: Unknown metric name
+=== no matching metrics
+=== per-context derived metrics
+dometric: qa.pr.2863.context.foo
+dometric: qa.pr.2863.context.bar
+=== per-context derived metrics and destroy
+dometric(1): qa.pr.2863.context.foo
+dometric: destroying context 1
+dometric(1): qa.pr.2863.context.bar
+=== global derived metrics
+dometric: qa.pr.2863.global.foo
+dometric: qa.pr.2863.global.bar
+=== global derived metrics and destroy
+dometric(2): qa.pr.2863.global.foo
+dometric: destroying context 2
+dometric(2): qa.pr.2863.global.bar
+=== per-context and global derived metrics
+dometric: qa.pr.2863.global.foo
+dometric: qa.pr.2863.global.bar
+dometric: qa.pr.2863.context.foo
+=== per-context and global derived metrics and destroy
+dometric(3): qa.pr.2863.global.foo
+dometric: destroying context 3
+dometric(3): qa.pr.2863.global.bar
+dometric(3): qa.pr.2863.context.foo
+
+=== -a tmparch/foo
+pmTraversePMNS_r failed: Unknown metric name
+=== no matching metrics
+=== per-context derived metrics
+dometric: qa.pr.2863.context.foo
+dometric: qa.pr.2863.context.bar
+=== per-context derived metrics and destroy
+dometric(1): qa.pr.2863.context.foo
+dometric: destroying context 1
+dometric(1): qa.pr.2863.context.bar
+=== global derived metrics
+dometric: qa.pr.2863.global.foo
+dometric: qa.pr.2863.global.bar
+=== global derived metrics and destroy
+dometric(2): qa.pr.2863.global.foo
+dometric: destroying context 2
+dometric(2): qa.pr.2863.global.bar
+=== per-context and global derived metrics
+dometric: qa.pr.2863.global.foo
+dometric: qa.pr.2863.global.bar
+dometric: qa.pr.2863.context.foo
+=== per-context and global derived metrics and destroy
+dometric(3): qa.pr.2863.global.foo
+dometric: destroying context 3
+dometric(3): qa.pr.2863.global.bar
+dometric(3): qa.pr.2863.context.foo
