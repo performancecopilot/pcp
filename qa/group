@@ -2339,10 +2339,12 @@ suse
 1807 pmseries local
 1809 vllmbench2pcp python pmimport libpcp_import local
 1810 pmda.bpf local
+1812 pmns local
 1813 python labels local pmrep
 1814 pmda.linux local
 1815 pmieconf pmie local
 1816 pmieconf pmie local valgrind
+1817 pmns local valgrind
 1820 atop local atopsar
 1821 pmlogpaste local
 1824 pmproxy local

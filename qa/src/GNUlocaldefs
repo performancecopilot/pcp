@@ -63,8 +63,7 @@ CFILES = disk_test.c exercise.c context_test.c chkoptfetch.c \
 	multithread8.c multithread9.c multithread10.c multithread11.c \
 	multithread12.c multithread13.c multithread14.c \
 	exerlock.c hashwalk.c parsehostattrs.c parsehostspec.c getoptions.c \
-	check_cloexec.c check_tz.c namestatus.c
-
+	check_cloexec.c check_tz.c pr-2863.c namestatus.c
 
 ifeq ($(shell test -f ../localconfig && echo 1), 1)
 include ../localconfig
@@ -1211,7 +1210,11 @@ xxx:	xxx.c
 	$(CCF) $(CDEFS) -o $@ $< $(LDLIBS)
 	$(LINKER_MAKERULE)
 
+<<<<<<< HEAD
 namestatus:	namestatus.c
+=======
+pr-2863:	pr-2863.c
+>>>>>>> 12a3e55a0537c0424b6fa3b3c478040324e6d7d2
 	rm -f $@
 	$(CCF) $(CDEFS) -o $@ $< $(LDLIBS)
 	$(LINKER_MAKERULE)

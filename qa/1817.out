@@ -1,0 +1,146 @@
+QA output created by 1817
+QA output created by 1812 --valgrind
+
+=== -L
+=== std out ===
+=== no matching metrics
+=== per-context derived metrics
+dometric: qa.pr.2863.context.foo
+dometric: qa.pr.2863.context.bar
+=== per-context derived metrics and destroy
+dometric(1): qa.pr.2863.context.foo
+dometric: destroying context 1
+dometric(1): qa.pr.2863.context.bar
+=== global derived metrics
+dometric: qa.pr.2863.global.foo
+dometric: qa.pr.2863.global.bar
+=== global derived metrics and destroy
+dometric(2): qa.pr.2863.global.foo
+dometric: destroying context 2
+dometric(2): qa.pr.2863.global.bar
+=== per-context and global derived metrics
+dometric: qa.pr.2863.global.foo
+dometric: qa.pr.2863.global.bar
+dometric: qa.pr.2863.context.foo
+=== per-context and global derived metrics and destroy
+dometric(3): qa.pr.2863.global.foo
+dometric: destroying context 3
+dometric(3): qa.pr.2863.global.bar
+dometric(3): qa.pr.2863.context.foo
+=== std err ===
+pmTraversePMNS_r failed: Unknown metric name
+=== filtered valgrind report ===
+Memcheck, a memory error detector
+Command: src/pr-2863 -L
+LEAK SUMMARY:
+definitely lost: 0 bytes in 0 blocks
+indirectly lost: 0 bytes in 0 blocks
+ERROR SUMMARY: 0 errors from 0 contexts ...
+
+=== -L -N TMP.pmns
+=== std out ===
+=== no matching metrics
+=== per-context derived metrics
+dometric: qa.pr.2863.context.foo
+dometric: qa.pr.2863.context.bar
+=== per-context derived metrics and destroy
+dometric(1): qa.pr.2863.context.foo
+dometric: destroying context 1
+dometric(1): qa.pr.2863.context.bar
+=== global derived metrics
+dometric: qa.pr.2863.global.foo
+dometric: qa.pr.2863.global.bar
+=== global derived metrics and destroy
+dometric(2): qa.pr.2863.global.foo
+dometric: destroying context 2
+dometric(2): qa.pr.2863.global.bar
+=== per-context and global derived metrics
+dometric: qa.pr.2863.global.foo
+dometric: qa.pr.2863.global.bar
+dometric: qa.pr.2863.context.foo
+=== per-context and global derived metrics and destroy
+dometric(3): qa.pr.2863.global.foo
+dometric: destroying context 3
+dometric(3): qa.pr.2863.global.bar
+dometric(3): qa.pr.2863.context.foo
+=== std err ===
+pmTraversePMNS_r failed: Unknown metric name
+=== filtered valgrind report ===
+Memcheck, a memory error detector
+Command: src/pr-2863 -L -N TMP.pmns
+LEAK SUMMARY:
+definitely lost: 0 bytes in 0 blocks
+indirectly lost: 0 bytes in 0 blocks
+ERROR SUMMARY: 0 errors from 0 contexts ...
+
+=== -h local:
+=== std out ===
+=== no matching metrics
+=== per-context derived metrics
+dometric: qa.pr.2863.context.foo
+dometric: qa.pr.2863.context.bar
+=== per-context derived metrics and destroy
+dometric(1): qa.pr.2863.context.foo
+dometric: destroying context 1
+dometric(1): qa.pr.2863.context.bar
+=== global derived metrics
+dometric: qa.pr.2863.global.foo
+dometric: qa.pr.2863.global.bar
+=== global derived metrics and destroy
+dometric(2): qa.pr.2863.global.foo
+dometric: destroying context 2
+dometric(2): qa.pr.2863.global.bar
+=== per-context and global derived metrics
+dometric: qa.pr.2863.global.foo
+dometric: qa.pr.2863.global.bar
+dometric: qa.pr.2863.context.foo
+=== per-context and global derived metrics and destroy
+dometric(3): qa.pr.2863.global.foo
+dometric: destroying context 3
+dometric(3): qa.pr.2863.global.bar
+dometric(3): qa.pr.2863.context.foo
+=== std err ===
+pmTraversePMNS_r failed: Unknown metric name
+=== filtered valgrind report ===
+Memcheck, a memory error detector
+Command: src/pr-2863 -h local:
+LEAK SUMMARY:
+definitely lost: 0 bytes in 0 blocks
+indirectly lost: 0 bytes in 0 blocks
+ERROR SUMMARY: 0 errors from 0 contexts ...
+
+=== -a tmparch/foo
+=== std out ===
+=== no matching metrics
+=== per-context derived metrics
+dometric: qa.pr.2863.context.foo
+dometric: qa.pr.2863.context.bar
+=== per-context derived metrics and destroy
+dometric(1): qa.pr.2863.context.foo
+dometric: destroying context 1
+dometric(1): qa.pr.2863.context.bar
+=== global derived metrics
+dometric: qa.pr.2863.global.foo
+dometric: qa.pr.2863.global.bar
+=== global derived metrics and destroy
+dometric(2): qa.pr.2863.global.foo
+dometric: destroying context 2
+dometric(2): qa.pr.2863.global.bar
+=== per-context and global derived metrics
+dometric: qa.pr.2863.global.foo
+dometric: qa.pr.2863.global.bar
+dometric: qa.pr.2863.context.foo
+=== per-context and global derived metrics and destroy
+dometric(3): qa.pr.2863.global.foo
+dometric: destroying context 3
+dometric(3): qa.pr.2863.global.bar
+dometric(3): qa.pr.2863.context.foo
+=== std err ===
+pmTraversePMNS_r failed: Unknown metric name
+=== filtered valgrind report ===
+Memcheck, a memory error detector
+Command: src/pr-2863 -a tmparch/foo
+LEAK SUMMARY:
+definitely lost: 0 bytes in 0 blocks
+indirectly lost: 0 bytes in 0 blocks
+ERROR SUMMARY: 0 errors from 0 contexts ...
