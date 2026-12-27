@@ -1094,6 +1094,17 @@ do_control_req(__pmResult *request, int control, int state, int arg_delta, int s
 		linkback(newtp);
 	    }
 	}
+	else if (newtp != NULL) {
+	    /*
+	     * not a new task, but a potential change for an existing task
+	     * use only the MAND/ADV and ON/OFF bits of reqstate
+	     */
+	    newtp->t_state = PMLC_GET_STATE(reqstate);
+	    if (PMLC_GET_ON(reqstate)) {
+		newtp->t_delta = tdelta;
+		newtp->t_afid = __pmAFsetup(NULL, &tdelta, (void *)newtp, log_callback);
+	    }
+	}
     }
 
     if (pmDebugOptions.appl0)
