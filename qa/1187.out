@@ -270,6 +270,76 @@ Missing archive
 pcp-dstat: No such file or directory
 === done
 
+Interrupts total
+time|tot|epoch
+17:04:50|3k|1676009090
+"system","interrupts","epoch"
+"time","interrupts:total","epoch"
+17:04:49,,1676009089
+17:04:50,3059,1676009090
+Interrupts selected
+time|10:IPI0|epoch
+17:04:50|349:4|1676009090
+"system","interrupts",,"epoch"
+"time","interrupts:10","interrupts:IPI0","epoch"
+17:04:49,,,1676009089
+17:04:50,349,4,1676009090
+Interrupts combined
+time|10:tot|epoch
+17:04:50|349:3k|1676009090
+"system","interrupts",,"epoch"
+"time","interrupts:10","interrupts:total","epoch"
+17:04:49,,,1676009089
+17:04:50,349,3059,1676009090
+Interrupts full
+50 10 IPI6 epoch
+50 349 0 1676009090
+52 "interrupts"  "epoch"
+52 "interrupts:10" "interrupts:IPI6" "epoch"
+52   1676009089
+52 349 0 1676009090
+Interrupts title
+time|10|epoch
+17:04:50|349|1676009090
+"system","irq/10","epoch"
+"time","irq/10:10","epoch"
+17:04:49,,1676009089
+17:04:50,349,1676009090
+Interrupts multiple
+time|10 copy|epoch
+17:04:50|349 349|1676009090
+"system","interrupts",,"epoch"
+"time","interrupts:10","interrupts:copy","epoch"
+17:04:49,,,1676009089
+17:04:50,349,349,1676009090
+Interrupts scalar
+time|%I|epoch
+17:04:50|3k|1676009090
+"system",,"epoch"
+"time",,"epoch"
+17:04:49,,1676009089
+17:04:50,3060,1676009090
+RAID device and total
+time|avgq:avgq|epoch
+17:04:50|0.01:0.01|1676009090
+"time","md0:avgqu","total:avgqu","epoch"
+17:04:49,,,1676009089
+17:04:50,9,9,1676009090
+time|avgr:avgr|epoch
+17:04:50|29.4:29.4|1676009090
+"time","md0:avgrq","total:avgrq","epoch"
+17:04:49,,,1676009089
+17:04:50,29.375,29.375,1676009090
+time|svct:svct|epoch
+17:04:50|0.00:0.00|1676009090
+"time","md0:svctm","total:svctm","epoch"
+17:04:49,,,1676009089
+17:04:50,0.001,0.001,1676009090
+time|util:util|epoch
+17:04:50|1.00:1.00|1676009090
+"time","md0:util","total:util","epoch"
+17:04:49,,,1676009089
+17:04:50,1,1,1676009090
 CSV stdout
 === std out
 ----system---- --io/total- ------tcp-sockets------- async
