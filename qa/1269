@@ -25,8 +25,11 @@ trap "_cleanup; exit \$status" 0 1 2 3 15
 # real QA test starts here
 archive=$here/archives/20130706-a
 pmval -a "$archive" -s 1 -A NaN disk.dev.read
+echo "exit status: $?"
 pmval -a "$archive" -s 1 -O +nan disk.dev.read
+echo "exit status: $?"
 pmval -a "$archive" -s 1 -T @12:00:NaN disk.dev.read
+echo "exit status: $?"
 pmval -a "$archive" -A 0 disk.dev.read
 
 # success, all done
