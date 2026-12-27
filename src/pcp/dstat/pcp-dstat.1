@@ -429,6 +429,7 @@ disable intermediate updates when \fIdelay\fR greater than 1.
 .TP
 \fB\-o\fR \fIfile\fR, \fB\-\-output\fR=\fIfile\fR
 write CSV (Comma-Separated Value) format output to a \fIfile\fR.
+Infinite values and NaNs leave the corresponding CSV field empty.
 .TP
 \fB\-p\fR \fIfile\fR, \fB\-\-pidfile\fR=\fIfile\fR
 write the process identifier to a given \fIfile\fR.
@@ -589,6 +590,11 @@ they are averages over the time that passed since the last final update.
 The end result is that you get a 10 second average on a new line,
 just like with
 .BR vmstat (1).
+.PP
+Sample averages exclude infinite values and NaNs.
+When all readings are infinite or NaN,
+.B pcp-dstat
+displays a dash.
 .SH EXAMPLES
 Using
 .B pcp-dstat
