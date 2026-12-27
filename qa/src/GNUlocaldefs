@@ -1210,11 +1210,12 @@ xxx:	xxx.c
 	$(CCF) $(CDEFS) -o $@ $< $(LDLIBS)
 	$(LINKER_MAKERULE)
 
-<<<<<<< HEAD
-namestatus:	namestatus.c
-=======
 pr-2863:	pr-2863.c
->>>>>>> 12a3e55a0537c0424b6fa3b3c478040324e6d7d2
+	rm -f $@
+	$(CCF) $(CDEFS) -o $@ $< $(LDLIBS)
+	$(LINKER_MAKERULE)
+
+namestatus:	namestatus.c
 	rm -f $@
 	$(CCF) $(CDEFS) -o $@ $< $(LDLIBS)
 	$(LINKER_MAKERULE)
