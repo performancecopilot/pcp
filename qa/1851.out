@@ -1,0 +1,46 @@
+QA output created by 1851
+non_leaf.leaf PMID: 1.2.3
+dynamic PMID: 30.*.*
+mmv.control.files PMID: 70.0.2
+mmv.control.metrics PMID: 70.0.3
+event.flags PMID: 511.0.1
+event.missed PMID: 511.0.2
+-- local PMNS
+Semantic error: derived metric qa.derived.unbound: operand no.such.metric: Unknown operand metric
+__pmGetNameStatus(qa.derived.leaf, ...) -> 1 bound derived metric name pmid: 511.0.3
+__pmGetNameStatus(qa.derived.unbound, ...) -> 2 unbound derived metric name pmid: 511.0.4
+__pmGetNameStatus(dynamic, ...) -> 3 dynamic node in the PMNS pmid: 30.*.*
+__pmGetNameStatus(non_leaf.leaf, ...) -> 4 metric name, leaf node in the PMNS pmid: 1.2.3
+__pmGetNameStatus(non_leaf, ...) -> 5 non-leaf node in PMNS pmid: PM_ID_NULL
+__pmGetNameStatus(qa.derived, ...) -> 6 prefix of derived metric name(s) pmid: PM_ID_NULL
+__pmGetNameStatus(no.such.metric, ...) -> 8 name unknown in the PMNS pmid: PM_ID_NULL
+
+-- LOCAL context
+Semantic error: derived metric qa.derived.unbound: operand no.such.metric: Unknown operand metric
+__pmGetNameStatus(qa.derived.leaf, ...) -> 1 bound derived metric name pmid: 511.0.3
+__pmGetNameStatus(qa.derived.unbound, ...) -> 2 unbound derived metric name pmid: 511.0.4
+__pmGetNameStatus(mmv, ...) -> 3 dynamic node in the PMNS pmid: 70.*.*
+__pmGetNameStatus(mmv.control.metrics, ...) -> 4 metric name, leaf node in the PMNS pmid: 70.0.3
+__pmGetNameStatus(mmv.control, ...) -> 5 non-leaf node in PMNS pmid: PM_ID_NULL
+__pmGetNameStatus(qa.derived, ...) -> 6 prefix of derived metric name(s) pmid: PM_ID_NULL
+__pmGetNameStatus(no.such.metric, ...) -> 8 name unknown in the PMNS pmid: PM_ID_NULL
+
+-- ARCHIVE context
+Semantic error: derived metric qa.derived.unbound: operand no.such.metric: Unknown operand metric
+__pmGetNameStatus(qa.derived.leaf, ...) -> 1 bound derived metric name pmid: 511.0.3
+__pmGetNameStatus(qa.derived.unbound, ...) -> 2 unbound derived metric name pmid: 511.0.4
+__pmGetNameStatus(mmv, ...) -> 5 non-leaf node in PMNS pmid: PM_ID_NULL
+__pmGetNameStatus(mmv.control.metrics, ...) -> 4 metric name, leaf node in the PMNS pmid: 70.0.3
+__pmGetNameStatus(mmv.control, ...) -> 5 non-leaf node in PMNS pmid: PM_ID_NULL
+__pmGetNameStatus(qa.derived, ...) -> 6 prefix of derived metric name(s) pmid: PM_ID_NULL
+__pmGetNameStatus(no.such.metric, ...) -> 8 name unknown in the PMNS pmid: PM_ID_NULL
+
+-- HOST context
+Semantic error: derived metric qa.derived.unbound: operand no.such.metric: Unknown operand metric
+__pmGetNameStatus(qa.derived.leaf, ...) -> 1 bound derived metric name pmid: 511.0.3
+__pmGetNameStatus(qa.derived.unbound, ...) -> 2 unbound derived metric name pmid: 511.0.4
+__pmGetNameStatus(mmv, ...) -> 3 dynamic node in the PMNS pmid: 70.*.*
+__pmGetNameStatus(mmv.control.metrics, ...) -> 4 metric name, leaf node in the PMNS pmid: 70.0.3
+__pmGetNameStatus(mmv.control, ...) -> 3 dynamic node in the PMNS pmid: 70.*.*
+__pmGetNameStatus(qa.derived, ...) -> 6 prefix of derived metric name(s) pmid: PM_ID_NULL
+__pmGetNameStatus(no.such.metric, ...) -> 8 name unknown in the PMNS pmid: PM_ID_NULL
