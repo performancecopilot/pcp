@@ -368,6 +368,11 @@ Non-finite scalar readings
 00:00:14,-1
 00:00:17,
 
+Three-second averages with non-finite readings
++Inf 12 22 - 6
+-Inf 12 22 - 6
+NaN 12 22 - 6
+
 Zero sample delay
 Invalid sample delay '0'
 exit status: 1

@@ -170,6 +170,45 @@ HOME="$tmp.home" DSTAT_TIMEFMT='%H:%M:%S' \
     dstat --nocolor --time --qafloat -o "$tmp.float.csv" 1 13 >"$tmp.out" || exit 1
 awk '/^00:00:(05|08|09|12|13|14|17)/ { gsub(/ /, ""); print }' "$tmp.out" "$tmp.float.csv"
 
+# Archive replay disables intermediate updates. Use the archive for the
+# metric definition and supply one reading per second to the display.
+echo
+echo "Three-second averages with non-finite readings"
+HOME="$tmp.home" PCP_ARCHIVE="$here/archives/value-test" "$PCP_PYTHON_PROG" - \
+    "$PCP_BINADM_DIR/pcp-dstat" --nocolor --integer --qafloat 3 <<'PY' || exit 1
+import contextlib
+import io
+import runpy
+import sys
+
+sys.argv.pop(0)
+tool = runpy.run_path(sys.argv[0])['DstatTool'](sys.argv[1:])
+tool.update = True
+metric = tool.totlist[0].mgroup[0]
+results = {metric: []}
+tool.pmfg.fetch = lambda: None
+tool.pmconfig.get_ranked_results = lambda: results
+
+tick = 0
+with contextlib.redirect_stdout(io.StringIO()):
+    tool.perform(tick)
+for label in ('+Inf', '-Inf', 'NaN'):
+    bad = float(label)
+    # Preserve the first reading, recover from a bad start, report an
+    # empty interval, then start a fresh average that includes zero.
+    samples = (6, bad, 18, bad, 20, 24, bad, bad, bad, 0, 6, 12)
+    averages = []
+    for value in samples:
+        tick += 1
+        results[metric] = [(-1, None, value)]
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            tool.perform(tick)
+        if tick % 3 == 0:
+            averages.append(output.getvalue().strip())
+    print(label, *averages)
+tool.update = False
+PY
+
 echo
 echo "Zero sample delay"
 pcp -z --archive "$here/archives/pcp-dstat" dstat --cpu 0 1
