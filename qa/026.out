@@ -26,10 +26,10 @@ Default Context
 metric: sample.byte_ctr
 
 Oneline Text: counter byte counter
-pmLookupInDomText: Unknown or illegal metric identifier
+pmLookupInDomText: indom: PM_INDOM_NULL failed: Unknown or illegal instance domain identifier
 
 Help Text: value increments randomly in the range (0,1023) bytes per fetch
-pmLookupInDomText: Unknown or illegal metric identifier
+pmLookupInDomText: indom: PM_INDOM_NULL failed: Unknown or illegal instance domain identifier
 
 New Context
 metric: sample.colour
@@ -57,10 +57,10 @@ New Context
 metric: sample.byte_ctr
 
 Oneline Text: counter byte counter
-pmLookupInDomText: Unknown or illegal metric identifier
+pmLookupInDomText: indom: PM_INDOM_NULL failed: Unknown or illegal instance domain identifier
 
 Help Text: value increments randomly in the range (0,1023) bytes per fetch
-pmLookupInDomText: Unknown or illegal metric identifier
+pmLookupInDomText: indom: PM_INDOM_NULL failed: Unknown or illegal instance domain identifier
 
 Dup Context
 metric: sample.colour
@@ -88,7 +88,7 @@ Dup Context
 metric: sample.byte_ctr
 
 Oneline Text: counter byte counter
-pmLookupInDomText: Unknown or illegal metric identifier
+pmLookupInDomText: indom: PM_INDOM_NULL failed: Unknown or illegal instance domain identifier
 
 Help Text: value increments randomly in the range (0,1023) bytes per fetch
-pmLookupInDomText: Unknown or illegal metric identifier
+pmLookupInDomText: indom: PM_INDOM_NULL failed: Unknown or illegal instance domain identifier

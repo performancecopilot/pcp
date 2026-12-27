@@ -42,7 +42,6 @@ sample.bad.unknown: Unknown or illegal metric identifier
 sample.bad.nosupport: Not Supported
 sample.bad.novalues: No value(s) available
 sample.bad.fetch.again: Try again. Information not currently available
-sample.volatile.metric: pmLookupName: Unknown metric name
 sample.event.type: No value(s) available
 sample.event.param_32: No value(s) available
 sample.event.param_u32: No value(s) available
@@ -52,6 +51,7 @@ sample.event.param_float: No value(s) available
 sample.event.param_double: No value(s) available
 sample.event.param_string: No value(s) available
 sample.event.param_aggregate: No value(s) available
+sample.volatile.metric: Not a valid metric [dynamic node in the PMNS]
 ======================
 = sample daemon PMDA =
 ======================
@@ -80,7 +80,6 @@ sample.bad.unknown: Unknown or illegal metric identifier
 sample.bad.nosupport: Not Supported
 sample.bad.novalues: No value(s) available
 sample.bad.fetch.again: Try again. Information not currently available
-sample.volatile.metric: pmLookupName: Unknown metric name
 sample.event.type: No value(s) available
 sample.event.param_32: No value(s) available
 sample.event.param_u32: No value(s) available
@@ -90,6 +89,7 @@ sample.event.param_float: No value(s) available
 sample.event.param_double: No value(s) available
 sample.event.param_string: No value(s) available
 sample.event.param_aggregate: No value(s) available
+sample.volatile.metric: Not a valid metric [dynamic node in the PMNS]
 
 === socket Unix agent ===
 ======================
@@ -122,7 +122,6 @@ sample.bad.unknown: Unknown or illegal metric identifier
 sample.bad.nosupport: Not Supported
 sample.bad.novalues: No value(s) available
 sample.bad.fetch.again: Try again. Information not currently available
-sample.volatile.metric: pmLookupName: Unknown metric name
 sample.event.type: No value(s) available
 sample.event.param_32: No value(s) available
 sample.event.param_u32: No value(s) available
@@ -132,6 +131,7 @@ sample.event.param_float: No value(s) available
 sample.event.param_double: No value(s) available
 sample.event.param_string: No value(s) available
 sample.event.param_aggregate: No value(s) available
+sample.volatile.metric: Not a valid metric [dynamic node in the PMNS]
 ======================
 = sample daemon PMDA =
 ======================
@@ -162,7 +162,6 @@ sample.bad.unknown: Unknown or illegal metric identifier
 sample.bad.nosupport: Not Supported
 sample.bad.novalues: No value(s) available
 sample.bad.fetch.again: Try again. Information not currently available
-sample.volatile.metric: pmLookupName: Unknown metric name
 sample.event.type: No value(s) available
 sample.event.param_32: No value(s) available
 sample.event.param_u32: No value(s) available
@@ -172,6 +171,7 @@ sample.event.param_float: No value(s) available
 sample.event.param_double: No value(s) available
 sample.event.param_string: No value(s) available
 sample.event.param_aggregate: No value(s) available
+sample.volatile.metric: Not a valid metric [dynamic node in the PMNS]
 Culling the Performance Metrics Name Space ...
 sample ... done
 Updating the PMCD control file, and notifying PMCD ...

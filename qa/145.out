@@ -66,7 +66,7 @@ __pmResult dump from ...
 [PID]pmXmitPDU: DESC_REQ fd=<n> len=16
 000:       10     7004     FROM  100c07f 
 [PID]pmGetPDU: ERROR fd=<n> len=16 from=PMCD
-000:       10     7000     FROM bacfffff 
+000:       10     7000     FROM 9ecfffff 
 [PID]pmXmitPDU: HIGHRES_FETCH fd=<n> len=32
 000:       20     7014     FROM        0        0        0  1000000  200c07f 
 [PID]pmGetPDU: HIGHRES_RESULT fd=<n> len=40 from=PMCD
@@ -77,7 +77,7 @@ __pmResult dump from ...
 [PID]pmXmitPDU: DESC_REQ fd=<n> len=16
 000:       10     7004     FROM  200c07f 
 [PID]pmGetPDU: ERROR fd=<n> len=16 from=PMCD
-000:       10     7000     FROM bacfffff 
+000:       10     7000     FROM 9ecfffff 
 
 ten PMID: 29.0.11
     Data Type: 32-bit int  InDom: PM_INDOM_NULL 0xffffffff

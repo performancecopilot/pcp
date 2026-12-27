@@ -1,10 +1,10 @@
 QA output created by 1529
 
 fetch batch size 10
-sampledso.volatile.metric: pmLookupName: Unknown metric name
+sampledso.volatile.metric: Not a valid metric [dynamic node in the PMNS]
 
 fetch batch size 11
-sampledso.volatile.metric: pmLookupName: Unknown metric name
+sampledso.volatile.metric: Not a valid metric [dynamic node in the PMNS]
 ... more than 200 "Result size exceeded" errors
 
 interesting diagnostic lines ...
