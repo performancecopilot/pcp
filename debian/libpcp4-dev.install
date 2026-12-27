@@ -63,6 +63,9 @@ usr/share/man/man3/__pmLogMetaTypeStr.3.gz
 usr/share/man/man3/__pmLogMetaTypeStr_r.3.gz
 usr/share/man/man3/__pmLogWriteMark.3.gz
 usr/share/man/man3/__pmMktime.3.gz
+usr/share/man/man3/__pmGetNameStatus.3.gz
+usr/share/man/man3/__pmNameStatusStr.3.gz
+usr/share/man/man3/__pmNameStatusStr_r.3.gz
 usr/share/man/man3/__pmNotifyThrottle.3.gz
 usr/share/man/man3/__pmOverrideLastFd.3.gz
 usr/share/man/man3/__pmParseCtime.3.gz

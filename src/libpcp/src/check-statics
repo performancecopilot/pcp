@@ -529,6 +529,8 @@ pmns.o
     ?__emutls_t.curr_pmns	# thread private for OpenBSD
     locerr			# no unsafe side-effects, see notes in pmns.c
     argp			# guarded by exec_lock
+    statusstr			# use __pmNameStatusStr_r if you're multithreading
+    statustab			# const struct {...} statustab[] = {...}
 profile.o
 result.o
     result_lock			# local mutex

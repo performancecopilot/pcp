@@ -65,8 +65,14 @@ DoText(ClientInfo *cp, __pmPDU* pb)
     if ((sts = __pmDecodeTextReq(pb, &ident, &type)) < 0)
 	return sts;
 
-    if ((ap = pmcd_agent(((__pmID_int *)&ident)->domain)) == NULL)
-	return PM_ERR_PMID;
+    if ((ap = pmcd_agent(((__pmID_int *)&ident)->domain)) == NULL) {
+        if ((type & PM_TEXT_PMID) == PM_TEXT_PMID && (pmID)ident == PM_ID_NULL)
+	    return PM_ERR_PMID;
+        else if ((type & PM_TEXT_INDOM) == PM_TEXT_INDOM && (pmInDom)ident == PM_INDOM_NULL)
+	    return PM_ERR_INDOM;
+	else
+	    return PM_ERR_NOAGENT;
+    }
     if (!ap->status.connected)
 	return PM_ERR_NOAGENT;
     if (ap->status.fenced)
@@ -178,7 +184,10 @@ GetDescs(ClientInfo *cp, int numpmid, pmID *pmids, pmDesc *descs)
 
 	if ((ap = pmcd_agent(((__pmID_int *)&pmids[i])->domain)) == NULL) {
 	    descs[i].pmid = PM_ID_NULL;
-	    sts = PM_ERR_PMID;
+	    if (pmids[i] == PM_ID_NULL)
+		sts = PM_ERR_PMID;
+	    else
+		sts = PM_ERR_NOAGENT;
 	    continue;
 	}
 	if (!ap->status.connected) {
@@ -327,7 +336,10 @@ DoInstance(ClientInfo *cp, __pmPDU *pb)
 	return sts;
     if ((ap = pmcd_agent(((__pmInDom_int *)&indom)->domain)) == NULL) {
 	if (name != NULL) free(name);
-	return PM_ERR_INDOM;
+	if (indom == PM_INDOM_NULL)
+	    return PM_ERR_INDOM;
+	else
+	    return PM_ERR_NOAGENT;
     }
     if (!ap->status.connected) {
 	if (name != NULL) free(name);
@@ -513,13 +525,21 @@ DoLabel(ClientInfo *cp, __pmPDU *pb)
 	    break;
 	case PM_LABEL_INDOM:
 	case PM_LABEL_INSTANCES:
-	    if (!(ap = pmcd_agent(((__pmInDom_int *)&ident)->domain)))
-		return PM_ERR_INDOM;
+	    if (!(ap = pmcd_agent(((__pmInDom_int *)&ident)->domain))) {
+		if ((pmInDom)ident == PM_INDOM_NULL)
+		    return PM_ERR_INDOM;
+		else
+		    return PM_ERR_NOAGENT;
+	    }
 	    break;
 	case PM_LABEL_CLUSTER:
 	case PM_LABEL_ITEM:
-	    if (!(ap = pmcd_agent(((__pmID_int *)&ident)->domain)))
-		return PM_ERR_PMID;
+	    if (!(ap = pmcd_agent(((__pmID_int *)&ident)->domain))) {
+		if ((pmID)ident == PM_ID_NULL)
+		    return PM_ERR_PMID;
+		else
+		    return PM_ERR_NOAGENT;
+	    }
 	    break;
 	default:
 	    return PM_ERR_TYPE;
@@ -665,7 +685,10 @@ DoPMNSIDs(ClientInfo *cp, __pmPDU *pb)
 	 * dynamic sutree of the PMNS
 	 */
 	if ((ap = pmcd_agent(((__pmID_int *)&idlist[0])->domain)) == NULL) {
-	    sts = PM_ERR_NOAGENT;
+	    if (idlist[0] == PM_ID_NULL)
+		sts = PM_ERR_PMID;
+	    else
+		sts = PM_ERR_NOAGENT;
 	    goto fail;
 	}
 	if (!ap->status.connected) {
@@ -769,6 +792,25 @@ DoPMNSNames(ClientInfo *cp, __pmPDU *pb)
     if ((idlist = (pmID *)calloc(numids, sizeof(int))) == NULL) {
         sts = -oserror();
 	goto done;
+    }
+
+    if (numids == 2 && strcmp(namelist[1], "?status?") == 0) {
+	/*
+	 * special dynamic name status query request ...
+	 * - name is namelist[0]
+	 * - return it's PMID in idlist[0]
+	 * - return the __pmGetNameStatus result in the serial field
+	 *   of idlist[1]
+	 */
+	pmID	pmid;
+	sts = __pmGetNameStatus(namelist[0], &pmid);
+	if (sts > 0) {
+	    /* good we have all we need ... */
+	    idlist[0] = pmid;
+	    idlist[1] = pmID_build(0, 0, sts);
+	    numok = 2;
+	    goto reply;
+	}
     }
 
     sts = pmLookupName(numids, (const char **)namelist, idlist);
@@ -881,6 +923,7 @@ DoPMNSNames(ClientInfo *cp, __pmPDU *pb)
 	    numok--;
     }
 
+reply:
     pmcd_trace(TR_XMIT_PDU, cp->fd, PDU_PMNS_IDS, numok);
     if ((sts = __pmSendIDList(cp->fd, FROM_ANON, numids, idlist, numok)) < 0) {
 	pmcd_trace(TR_XMIT_ERR, cp->fd, PDU_PMNS_IDS, sts);

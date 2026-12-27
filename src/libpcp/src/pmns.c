@@ -3351,3 +3351,162 @@ __pmDumpNameNode(FILE *f, const __pmnsNode *node, int verbosity)
 {
     dumptree(f, 0, node, verbosity);
 }
+
+#define PM_MAXSTATUSLEN 40
+
+static const struct {
+    int		status;
+    const char	*string;
+} statustab[] = {
+  { PM_NAME_DERIVED_BOUND,	"bound derived metric name" },
+  { PM_NAME_DERIVED_UNBOUND,	"unbound derived metric name" },
+  { PM_NAME_DYNAMIC,		"dynamic node in the PMNS" },
+  { PM_NAME_LEAF,		"metric name, leaf node in the PMNS"  },
+  { PM_NAME_NONLEAF,		"non-leaf node in PMNS" },
+  { PM_NAME_DERIVED_NONLEAF,	"prefix of derived metric name(s)" },
+  { PM_NAME_NOAGENT,		"no corresponding PMDA" },
+  { PM_NAME_UNKNOWN,		"name unknown in the PMNS" },
+};
+
+int
+__pmGetNameStatus(const char *name, pmID *result_pmid)
+{
+    int		loc;
+    int		sts;
+    pmID	pmid;
+    char	**offspring;
+    int		ctx;
+    __pmContext	*ctxp = NULL;
+
+    PM_INIT_LOCKS();
+    ctx = pmWhichContext();
+    if (ctx >= 0)
+	ctxp =  __pmHandleToPtr(ctx);
+
+    PM_LOCK(pmns_lock);
+    loc = pmGetPMNSLocation_ctx(ctxp);
+    PM_UNLOCK(pmns_lock);
+    if (loc < 0) {
+	sts = loc;
+	goto pmapi_return;
+    }
+
+    sts = pmLookupName_ctx(ctxp, PM_NOT_LOCKED, 1, (const char **)&name, &pmid);
+    if (sts == 1 && pmid != PM_ID_NULL) {
+	/* known in PMNS */
+	int	lsts;
+	if (IS_DERIVED(pmid)) {
+	    lsts = is_derived(ctxp, name, NULL);
+	    if (lsts == 1)
+		sts = PM_NAME_DERIVED_BOUND;
+	    else	/* assume it is 0 */
+		sts = PM_NAME_DERIVED_UNBOUND;
+	}
+	else if (IS_DYNAMIC_ROOT(pmid))
+	    sts = PM_NAME_DYNAMIC;
+	else
+	    sts = PM_NAME_LEAF;
+	*result_pmid = pmid;
+	goto pmapi_return;
+    }
+    if (sts == PM_ERR_NOAGENT) {
+	sts = PM_NAME_NOAGENT;
+	*result_pmid = pmid;
+	goto pmapi_return;
+    }
+    if (sts == PM_ERR_NAME && pmid == PM_ID_NULL && loc == PMNS_REMOTE) {
+	/*
+	 * this is the ambiguous case with the extant pmcd-client protocols
+	 * ... could be either unknown or a dynamic node ... use the secret
+	 * out of band protocol
+	 * - send 2 names: the first is the target name, the second
+	 *   is "?status?"
+	 * - receive the real pmid in pmidlist[0] and the __pmNameStatus
+	 *   result in pmidlist[1] ... down-rev pmcd's that don't understand
+	 *   the protocol will return < 2 names translated because ?status?
+	 *   is not a valid PMNS name
+	 */
+	const char	*namelist[2];
+	pmID		pmidlist[2];
+	namelist[0] = name;
+	namelist[1] = "?status?";
+	sts = pmLookupName_ctx(ctxp, PM_NOT_LOCKED, 2, namelist, pmidlist);
+	if (sts == 2 && (int)pmID_item(pmidlist[1]) != PM_NAME_UNKNOWN) {
+	    *result_pmid = pmidlist[0];
+	    sts = (int)pmID_item(pmidlist[1]);
+	    goto pmapi_return;
+	}
+	/*
+	 * still unknown, check if defined as derived on the client
+	 * side
+	 */
+	sts = is_derived(ctxp, name, &pmid);
+	if (sts == 1) {
+	    *result_pmid = pmid;
+	    sts = PM_NAME_DERIVED_BOUND;
+	    goto pmapi_return;
+	}
+	else if (sts == 0) {
+	    *result_pmid = pmid;
+	    sts = PM_NAME_DERIVED_UNBOUND;
+	    goto pmapi_return;
+	}
+    }
+    /*
+     * name is not known in PMNS ... probe for non-leaf status
+     * - need to do derived non-leaf first because pmGetChildren
+     *   will return names that include the derived metric part
+     *   of the PMNS
+     */
+    if (is_derived_non_leaf(ctxp, name) == 1) {
+	*result_pmid = PM_ID_NULL;
+	sts = PM_NAME_DERIVED_NONLEAF;
+	goto pmapi_return;
+    }
+    PM_LOCK(pmns_lock);
+    sts = getchildren(ctxp, name, &offspring, NULL);
+    PM_UNLOCK(pmns_lock);
+    if (sts > 0) {
+	free(offspring);
+	*result_pmid = PM_ID_NULL;
+	sts = PM_NAME_NONLEAF;
+	goto pmapi_return;
+    }
+    else {
+	*result_pmid = PM_ID_NULL;
+	sts = PM_NAME_UNKNOWN;
+	goto pmapi_return;
+    }
+
+pmapi_return:
+
+    if (ctxp != NULL)
+	PM_UNLOCK(ctxp->c_lock);
+
+    return sts;
+}
+
+char *
+__pmNameStatusStr_r(int status, char *buf, int buflen)
+{
+    int		i;
+
+    for (i = 0; i < sizeof(statustab) / sizeof(statustab[0]); i++) {
+	if (statustab[i].status == status) {
+	    pmstrncpy(buf, buflen, statustab[i].string);
+	    return buf;
+	}
+    }
+
+    pmsprintf(buf, buflen, "botch %d?",  status);
+    return buf;
+}
+
+const char *
+__pmNameStatusStr(int status)
+{
+    static char	statusstr[PM_MAXSTATUSLEN];
+    __pmNameStatusStr_r(status, statusstr, sizeof(statusstr));
+    return statusstr;
+}
+
