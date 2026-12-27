@@ -180,6 +180,7 @@ import contextlib
 import io
 import runpy
 import sys
+from unittest.mock import patch
 
 sys.argv.pop(0)
 tool = runpy.run_path(sys.argv[0])['DstatTool'](sys.argv[1:])
@@ -189,9 +190,15 @@ results = {metric: []}
 tool.pmfg.fetch = lambda: None
 tool.pmconfig.get_ranked_results = lambda: results
 
+def run_tick(update):
+    # Use the simulated sample time for the missed-update check.
+    with patch('time.time', return_value=tool.inittime + update):
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            tool.perform(update)
+    return output.getvalue().strip()
+
 tick = 0
-with contextlib.redirect_stdout(io.StringIO()):
-    tool.perform(tick)
+run_tick(tick)
 for label in ('+Inf', '-Inf', 'NaN'):
     bad = float(label)
     # Preserve the first reading, recover from a bad start, report an
@@ -201,10 +208,9 @@ for label in ('+Inf', '-Inf', 'NaN'):
     for value in samples:
         tick += 1
         results[metric] = [(-1, None, value)]
-        with contextlib.redirect_stdout(io.StringIO()) as output:
-            tool.perform(tick)
+        line = run_tick(tick)
         if tick % 3 == 0:
-            averages.append(output.getvalue().strip())
+            averages.append(line)
     print(label, *averages)
 tool.update = False
 PY
