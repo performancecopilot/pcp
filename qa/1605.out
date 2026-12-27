@@ -44,6 +44,7 @@ Metrics options:
                         load global derived metric definitions from FILE(s)
   -r name=expr, --register=name=expr
                         register a per-context derived metric
+  -o, --no-traverse     assume each metricname is a leaf-node in the PMNS
   -x, --events          unpack and report on any fetched event records
   -v, --verify          verify mode, be quiet and only report errors
 === filtered valgrind report ===

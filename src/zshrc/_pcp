@@ -510,6 +510,7 @@ _pcp () {
       "(-n --namespace -N --uniqnames $exargs)"{-n+,--namespace=}'[specify alternative PMNS]:pmnsfile:_files' \
       "(-N --uniqnames -n --namespace $exargs)"{-N+,--uniqnames=}'[specify alt. PMNS with unique PMID names]:pmnsfile:_files' \
       "(-O --origin $exargs)"{-O+,--origin=}'[set initial sample time origin]:timespec:' \
+      "(-o --no-traverse $exargs)"{-o,--no-traverse}'[assume each metricname is a leaf-node in the PMNS]' \
       "(-Z --timezone -z --hostzone $exargs)"{-Z+,--timezone=}'[set reporting timezone]:timezone:_time_zone' \
       "(-z --hostzone -Z --timezone $exargs)"{-z,--hostzone}'[use metrics source timezone]' \
       "(-b --batch $exargs)"{-b+,--batch=}'[set fetch batch size]:size:' \

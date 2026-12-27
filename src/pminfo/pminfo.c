@@ -13,6 +13,7 @@
  * for more details.
  *
  * Debug flags
+ * -Dappl2	extra work for metrics without a PMID
  * -Dappl3	check metadata consistency
  * -Dappl4	report downsizing of -b
  * -Dappl5	dump PDU stats at end if context is a host
@@ -59,6 +60,7 @@ static pmLongOptions longopts[] = {
     PMAPI_OPTIONS_HEADER("Metrics options"),
     { "derived",  1, 'c', "FILE", "load global derived metric definitions from FILE(s)" },
     { "register", 1, 'r', "name=expr", "register a per-context derived metric" },
+    { "no-traverse", 0, 'o', 0, "assume each metricname is a leaf-node in the PMNS" },
     { "events",   0, 'x', 0, "unpack and report on any fetched event records" },
     { "verify",   0, 'v', 0, "verify mode, be quiet and only report errors" },
     PMAPI_OPTIONS_END
@@ -66,7 +68,7 @@ static pmLongOptions longopts[] = {
 
 static pmOptions opts = {
     .flags = PM_OPTFLAG_STDOUT_TZ,
-    .short_options = "a:b:c:dD:eFfh:IK:lLMmN:n:O:r:stTvVxzZ:1?",
+    .short_options = "a:b:c:dD:eFfh:IK:lLMmN:n:O:or:stTvVxzZ:1?",
     .long_options = longopts,
     .short_usage = "[options] [metricname | pmid | indom]...",
     .override = myoverrides,
@@ -100,6 +102,7 @@ static pmID	pmid_flags;
 static pmID	pmid_missed;
 static int	num_reg;	/* count of the number of -r arguments */
 static char	**reg;		/* the -r arguments */
+static int	traverse = 1;	/* traverse PMNS: default is ON, toggle with -o */
 
 /*
  * InDom cache (icache) state - multiple accessors, so no longer using
@@ -863,7 +866,6 @@ report(void)
     int		all_count;
     int		*all_inst;
     char	**all_names;
-    int		batch = batchidx;
 
     if (batchidx == 0)
 	return;
@@ -875,49 +877,17 @@ report(void)
      * name is in the PMNS, but there are no descendent names.
      */
     if (need_pmid) {
-	int	j;
-	int	lsts;
         if ((sts = pmLookupName(batchidx, (const char **)namelist, pmidlist)) < 0) {
 	    if (batchidx > 1)
 		printf("%s...%s: pmLookupName: %s\n", namelist[0], namelist[batchidx-1], pmErrStr(sts));
-	    else
-		printf("%s: pmLookupName: %s\n", namelist[0], pmErrStr(sts));
 	}
-
-	/*
-	 * cull any names with no PMID
-	 */
-	j = 0;
-	for (i = 0; i < batchidx; i++) {
-	    if (pmidlist[i] == PM_ID_NULL) {
-		if (sts >= 0)  {
-		    /*
-		     * not reported above, get the real reason for this one
-		     * not having a valid PMID
-		     */
-		    lsts = pmLookupName(1, (const char **)&namelist[i], &pmidlist[i]);
-		    printf("%s: pmLookupName: %s\n", namelist[i], pmErrStr(lsts));
-		}
-	    }
-	    else {
-		/* assert(j <= i); */
-		if (j != i) {
-		    /*
-		     * swap names and PMIDs, so that free() works at the end
-		     */
-		    char	*tmp_name;
-		    pmID	tmp_pmid;
-		    tmp_name = namelist[j];
-		    namelist[j] = namelist[i];
-		    namelist[i] = tmp_name;
-		    tmp_pmid = pmidlist[j];
-		    pmidlist[j] = pmidlist[i];
-		    pmidlist[i] = tmp_pmid;
-		}
-		j++;
+	if (sts != batchidx && pmDebugOptions.appl2) {
+	    fprintf(stderr, "pmLookupName reports some errors ...\n");
+	    for (i = 0; i < batchidx; i++) {
+		if (pmidlist[i] == PM_ID_NULL)
+		    printf("[%d] %s PMID: %s\n", i, namelist[i], pmIDStr(pmidlist[i]));
 	    }
 	}
-	batch = j;
     }
 
     if (p_value || p_label || verify) {
@@ -927,58 +897,21 @@ report(void)
 		exit(1);
 	    }
 	}
-	if ((sts = pmFetch(batch, pmidlist, &result)) < 0) {
-	    for (i = 0; i < batch; i++)
+	if ((sts = pmFetch(batchidx, pmidlist, &result)) < 0) {
+	    for (i = 0; i < batchidx; i++)
 		printf("%s: pmFetch: %s\n", namelist[i], pmErrStr(sts));
 	    goto done;
 	}
     }
 
     if (p_desc || p_value || p_label || p_series || verify) {
-	if (batch > 1) {
-	    int		j;
-	    int		lsts;
-	    if ((sts = pmLookupDescs(batch, pmidlist, desclist)) < 0) {
-		printf("%s...%s: pmLookupDescs: %s\n", namelist[0], namelist[batch-1], pmErrStr(sts));
+	if (batchidx > 1) {
+	    if ((sts = pmLookupDescs(batchidx, pmidlist, desclist)) < 0) {
+		printf("%s...%s: pmLookupDescs: %s\n", namelist[0], namelist[batchidx-1], pmErrStr(sts));
 		goto done;
-	    }
-	    /*
-	     * optionally report any metrics with no metadata and remove
-	     * them from the list ... for -f and -v reporting will be
-	     * done after pmFetch() with error codes per metric
-	     */
-	    if (!p_value && !verify) {
-		j = 0;
-		for (i = 0; i < batch; i++) {
-		    if (pmidlist[i] != PM_ID_NULL && desclist[i].pmid == PM_ID_NULL) {
-			/* no metadata, find out why ...  */
-			lsts = pmLookupDesc(pmidlist[i], &desclist[i]);
-			printf("%s: pmLookupDesc: %s\n", namelist[i], pmErrStr(lsts));
-		    }
-		    else {
-			/* assert(j <= i); */
-			if (j != i) {
-			    /*
-			     * swap names and PMIDs, so that free() works at the end
-			     */
-			    char	*tmp_name;
-			    pmID	tmp_pmid;
-			    tmp_name = namelist[j];
-			    namelist[j] = namelist[i];
-			    namelist[i] = tmp_name;
-			    tmp_pmid = pmidlist[j];
-			    pmidlist[j] = pmidlist[i];
-			    pmidlist[i] = tmp_pmid;
-			}
-			j++;
-		    }
-		}
-		batch = j;
 	    }
 	}
-	else {
-	    if (pmidlist[0] == PM_ID_NULL)
-		goto done;
+	else if (pmidlist[0] != PM_ID_NULL) {
 	    if ((sts = pmLookupDesc(pmidlist[0], &desclist[0])) < 0) {
 		printf("%s: pmLookupDesc: %s\n", namelist[0], pmErrStr(sts));
 		goto done;
@@ -986,13 +919,13 @@ report(void)
 	}
     }
 
-    for (i = 0; i < batch; i++) {
+    for (i = 0; i < batchidx; i++) {
 
 	if (p_desc || p_help || p_value || p_label)
 	    /* Not doing verify, output separator  */
 	    putchar('\n');
 
-	if (p_value || verify) {
+	if ((p_value || verify) && pmidlist[i] != PM_ID_NULL) {
 	    vsp = result->vset[i];
 	    if (p_force) {
 		if (result->vset[i]->numval == PM_ERR_PROFILE) {
@@ -1033,9 +966,9 @@ report(void)
 	    }
 	}
 
-	if (verify) {
+	if (verify && pmidlist[i] != PM_ID_NULL) {
 	    /*
-	     * pmid == PM_ID_NULL => no metadata, otherwise
+	     * pmid in pmDesc == PM_ID_NULL => no metadata, otherwise
 	     * check metadata with -e or -v
 	     */
 	    if (desclist[i].pmid != PM_ID_NULL) {
@@ -1062,10 +995,19 @@ report(void)
 
 	/* not verify mode - detailed reporting */
 	printf("%s", namelist[i]);
+	if (need_pmid && pmidlist[i] == PM_ID_NULL) {
+	    pmID	pmid;
+	    int		lsts = __pmGetNameStatus(namelist[i], &pmid);
+	    if (pmid != PM_ID_NULL && p_mid)
+		printf(" PMID: %s", pmIDStr(pmid));
+	    printf(": Not a valid metric [%s]\n", __pmNameStatusStr(lsts));
+	    continue;
+	}
 	if (p_mid)
 	    printf(" PMID: %s", pmIDStr(pmidlist[i]));
 	if (p_fullmid)
 	    printf(" = %u = 0x%x", pmidlist[i], pmidlist[i]);
+
 	if (p_oneline)
 	    myoneline(pmidlist[i], PM_TEXT_PMID);
 	putchar('\n');
@@ -1272,6 +1214,11 @@ main(int argc, char **argv)
 		need_pmid = 1;
 		break;
 
+	    case 'o':
+		traverse = 0;
+		need_pmid = 1;
+		break;
+
 	    case 'r':		/* per-context derived metric */
 		num_reg++;
 		if ((reg = (char **)realloc(reg, num_reg * sizeof(reg[0]))) == NULL) {
@@ -1474,11 +1421,18 @@ main(int argc, char **argv)
 	for (a = opts.optind; a < argc; a++) {
 	    if (isdigit((int)(argv[a][0])))
 		sts = dodigit(argv[a]);
-	    else
-		sts = pmTraversePMNS(argv[a], dometric);
-	    if (sts < 0) {
-		fprintf(stderr, "Error: %s: %s\n", argv[a], pmErrStr(sts));
-		exitsts = 1;
+	    else {
+	        if (traverse) {
+		    sts = pmTraversePMNS(argv[a], dometric);
+		    if (sts < 0) {
+			fprintf(stderr, "Error: %s: %s\n", argv[a], pmErrStr(sts));
+			exitsts = 1;
+		    }
+		}
+		else {
+		    /* -o use the argument name, don't traverse PMNS */
+		    dometric(argv[a]);
+		}
 	    }
 	}
     }
