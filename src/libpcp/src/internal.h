@@ -167,6 +167,7 @@ extern int __pmIsLockLock(void *) _PCP_HIDDEN;
 extern int __pmIsLogutilLock(void *) _PCP_HIDDEN;
 extern int __pmIsPmnsLock(void *) _PCP_HIDDEN;
 extern int __pmIsPmnsFixLock(void *) _PCP_HIDDEN;
+extern int __pmIsPmnsPmapiLock(void *) _PCP_HIDDEN;
 extern int __pmIsAFLock(void *) _PCP_HIDDEN;
 extern int __pmIsresultLock(void *) _PCP_HIDDEN;
 extern int __pmIsSecureclientLock(void *) _PCP_HIDDEN;
@@ -488,5 +489,11 @@ typedef struct __pmUnits {
 extern void __pmExtraUnitsStr(const pmUnits *, char *, size_t);
 extern const char *__pmParseExtraUnits(const char *, __pmUnits *);
 extern int __pmConvExtraScale(int, pmAtomValue *, const pmUnits *, const pmUnits *);
+
+/*
+ * hooks for __pmGetNameStatus ...
+ */
+extern int is_derived(__pmContext *, const char *, pmID *);
+extern int is_derived_non_leaf(__pmContext *, const char *);
 
 #endif /* _LIBPCP_INTERNAL_H */

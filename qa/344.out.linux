@@ -75,6 +75,7 @@ Metrics options:
                         load global derived metric definitions from FILE(s)
   -r name=expr, --register=name=expr
                         register a per-context derived metric
+  -o, --no-traverse     assume each metricname is a leaf-node in the PMNS
   -x, --events          unpack and report on any fetched event records
   -v, --verify          verify mode, be quiet and only report errors
 +++ -K clear,400 +++
@@ -121,6 +122,7 @@ Metrics options:
                         load global derived metric definitions from FILE(s)
   -r name=expr, --register=name=expr
                         register a per-context derived metric
+  -o, --no-traverse     assume each metricname is a leaf-node in the PMNS
   -x, --events          unpack and report on any fetched event records
   -v, --verify          verify mode, be quiet and only report errors
 +++ -K clear,400, +++
@@ -167,6 +169,7 @@ Metrics options:
                         load global derived metric definitions from FILE(s)
   -r name=expr, --register=name=expr
                         register a per-context derived metric
+  -o, --no-traverse     assume each metricname is a leaf-node in the PMNS
   -x, --events          unpack and report on any fetched event records
   -v, --verify          verify mode, be quiet and only report errors
 +++ -K clear,400,TMP.$DSO_SUFFIX +++
@@ -213,6 +216,7 @@ Metrics options:
                         load global derived metric definitions from FILE(s)
   -r name=expr, --register=name=expr
                         register a per-context derived metric
+  -o, --no-traverse     assume each metricname is a leaf-node in the PMNS
   -x, --events          unpack and report on any fetched event records
   -v, --verify          verify mode, be quiet and only report errors
 +++ -K clear,400,TMP.$DSO_SUFFIX, +++
@@ -259,6 +263,7 @@ Metrics options:
                         load global derived metric definitions from FILE(s)
   -r name=expr, --register=name=expr
                         register a per-context derived metric
+  -o, --no-traverse     assume each metricname is a leaf-node in the PMNS
   -x, --events          unpack and report on any fetched event records
   -v, --verify          verify mode, be quiet and only report errors
 +++ -K clear,400,TMP.$DSO_SUFFIX,sample_init +++
@@ -305,6 +310,7 @@ Metrics options:
                         load global derived metric definitions from FILE(s)
   -r name=expr, --register=name=expr
                         register a per-context derived metric
+  -o, --no-traverse     assume each metricname is a leaf-node in the PMNS
   -x, --events          unpack and report on any fetched event records
   -v, --verify          verify mode, be quiet and only report errors
 +++ -K clear,,TMP.$DSO_SUFFIX,sample_init +++
@@ -351,6 +357,7 @@ Metrics options:
                         load global derived metric definitions from FILE(s)
   -r name=expr, --register=name=expr
                         register a per-context derived metric
+  -o, --no-traverse     assume each metricname is a leaf-node in the PMNS
   -x, --events          unpack and report on any fetched event records
   -v, --verify          verify mode, be quiet and only report errors
 +++ -K clear,,,sample_init +++
@@ -397,6 +404,7 @@ Metrics options:
                         load global derived metric definitions from FILE(s)
   -r name=expr, --register=name=expr
                         register a per-context derived metric
+  -o, --no-traverse     assume each metricname is a leaf-node in the PMNS
   -x, --events          unpack and report on any fetched event records
   -v, --verify          verify mode, be quiet and only report errors
 +++ -K clear,,TMP.$DSO_SUFFIX,sample_init +++
@@ -443,6 +451,7 @@ Metrics options:
                         load global derived metric definitions from FILE(s)
   -r name=expr, --register=name=expr
                         register a per-context derived metric
+  -o, --no-traverse     assume each metricname is a leaf-node in the PMNS
   -x, --events          unpack and report on any fetched event records
   -v, --verify          verify mode, be quiet and only report errors
 +++ -K clear,400,,sample_init +++
@@ -489,6 +498,7 @@ Metrics options:
                         load global derived metric definitions from FILE(s)
   -r name=expr, --register=name=expr
                         register a per-context derived metric
+  -o, --no-traverse     assume each metricname is a leaf-node in the PMNS
   -x, --events          unpack and report on any fetched event records
   -v, --verify          verify mode, be quiet and only report errors
 +++ -K add +++
@@ -535,6 +545,7 @@ Metrics options:
                         load global derived metric definitions from FILE(s)
   -r name=expr, --register=name=expr
                         register a per-context derived metric
+  -o, --no-traverse     assume each metricname is a leaf-node in the PMNS
   -x, --events          unpack and report on any fetched event records
   -v, --verify          verify mode, be quiet and only report errors
 +++ -K add, +++
@@ -581,6 +592,7 @@ Metrics options:
                         load global derived metric definitions from FILE(s)
   -r name=expr, --register=name=expr
                         register a per-context derived metric
+  -o, --no-traverse     assume each metricname is a leaf-node in the PMNS
   -x, --events          unpack and report on any fetched event records
   -v, --verify          verify mode, be quiet and only report errors
 +++ -K add,400 +++
@@ -627,6 +639,7 @@ Metrics options:
                         load global derived metric definitions from FILE(s)
   -r name=expr, --register=name=expr
                         register a per-context derived metric
+  -o, --no-traverse     assume each metricname is a leaf-node in the PMNS
   -x, --events          unpack and report on any fetched event records
   -v, --verify          verify mode, be quiet and only report errors
 +++ -K add,400, +++
@@ -673,6 +686,7 @@ Metrics options:
                         load global derived metric definitions from FILE(s)
   -r name=expr, --register=name=expr
                         register a per-context derived metric
+  -o, --no-traverse     assume each metricname is a leaf-node in the PMNS
   -x, --events          unpack and report on any fetched event records
   -v, --verify          verify mode, be quiet and only report errors
 +++ -K add,400,TMP.$DSO_SUFFIX +++
@@ -719,6 +733,7 @@ Metrics options:
                         load global derived metric definitions from FILE(s)
   -r name=expr, --register=name=expr
                         register a per-context derived metric
+  -o, --no-traverse     assume each metricname is a leaf-node in the PMNS
   -x, --events          unpack and report on any fetched event records
   -v, --verify          verify mode, be quiet and only report errors
 +++ -K add,400,TMP.$DSO_SUFFIX, +++
@@ -765,6 +780,7 @@ Metrics options:
                         load global derived metric definitions from FILE(s)
   -r name=expr, --register=name=expr
                         register a per-context derived metric
+  -o, --no-traverse     assume each metricname is a leaf-node in the PMNS
   -x, --events          unpack and report on any fetched event records
   -v, --verify          verify mode, be quiet and only report errors
 +++ -K add,400,TMP.$DSO_SUFFIX,sample_init +++
@@ -822,6 +838,7 @@ Metrics options:
                         load global derived metric definitions from FILE(s)
   -r name=expr, --register=name=expr
                         register a per-context derived metric
+  -o, --no-traverse     assume each metricname is a leaf-node in the PMNS
   -x, --events          unpack and report on any fetched event records
   -v, --verify          verify mode, be quiet and only report errors
 +++ -K del, +++
@@ -868,6 +885,7 @@ Metrics options:
                         load global derived metric definitions from FILE(s)
   -r name=expr, --register=name=expr
                         register a per-context derived metric
+  -o, --no-traverse     assume each metricname is a leaf-node in the PMNS
   -x, --events          unpack and report on any fetched event records
   -v, --verify          verify mode, be quiet and only report errors
 +++ -K del,30 +++
@@ -926,6 +944,7 @@ Metrics options:
                         load global derived metric definitions from FILE(s)
   -r name=expr, --register=name=expr
                         register a per-context derived metric
+  -o, --no-traverse     assume each metricname is a leaf-node in the PMNS
   -x, --events          unpack and report on any fetched event records
   -v, --verify          verify mode, be quiet and only report errors
 +++ -K del,30,sample/pmda_sample.$DSO_SUFFIX, +++
@@ -982,6 +1001,7 @@ Metrics options:
                         load global derived metric definitions from FILE(s)
   -r name=expr, --register=name=expr
                         register a per-context derived metric
+  -o, --no-traverse     assume each metricname is a leaf-node in the PMNS
   -x, --events          unpack and report on any fetched event records
   -v, --verify          verify mode, be quiet and only report errors
 +++ -K del,,, +++
@@ -1028,6 +1048,7 @@ Metrics options:
                         load global derived metric definitions from FILE(s)
   -r name=expr, --register=name=expr
                         register a per-context derived metric
+  -o, --no-traverse     assume each metricname is a leaf-node in the PMNS
   -x, --events          unpack and report on any fetched event records
   -v, --verify          verify mode, be quiet and only report errors
 +++ -K del,,,sample_init +++
@@ -1074,6 +1095,7 @@ Metrics options:
                         load global derived metric definitions from FILE(s)
   -r name=expr, --register=name=expr
                         register a per-context derived metric
+  -o, --no-traverse     assume each metricname is a leaf-node in the PMNS
   -x, --events          unpack and report on any fetched event records
   -v, --verify          verify mode, be quiet and only report errors
 

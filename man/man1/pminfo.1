@@ -18,7 +18,7 @@
 \f3pminfo\f1 \- display information about performance metrics
 .SH SYNOPSIS
 \fBpminfo\fR
-[\fB\-defFIlLmMstTvVxz1?\fR]
+[\fB\-defFIlLmMostTvVxz1?\fR]
 [\fB\-a\fR \fIarchive\fR]
 [\fB\-b\fR \fIbatchsize\fR]
 [\fB\-c\fR \fIdmfile\fR]
@@ -41,9 +41,12 @@ The metrics of interest are named in the
 arguments.
 If
 .I metricname
-is a non-leaf node in the PMNS, then
+is a non-leaf node in the Performance Metric Name Space (PMNS), then
 .B pminfo
-will recursively descend the PMNS and report on all leaf nodes.
+will recursively descend the PMNS and report on all leaf nodes
+(see the
+.B \-o
+option below for a variant behaviour).
 If no
 .I metricname
 argument is given, the root of the PMNS is used.
@@ -216,6 +219,20 @@ Identifier (PMID) in
 \- duplicate names are allowed with \fB\-n\fR but they are not
 allowed with \fB\-N\fR.
 .TP
+\fB\-o\fR, \fB\-\-no-traverse\fR
+Normally
+.B pminfo
+will treat each
+.I metricname
+as potentially the prefix for a set of metric names, using
+.BR pmTraversePMNS (3)
+to enumerate all the matching metrics.
+The
+.B \-o
+option prevents this and treats each
+.I metricname
+as a leaf-node name in the PMNS.
+.TP
 \fB\-O\fR \fItime\fR, \fB\-\-origin\fR=\fItime\fR
 When used in conjunction with an archive source of metrics and the
 options \fB\-f/\fR, the
@@ -350,6 +367,14 @@ lf(B) | lf(B)
 lf(B) | lxf(R) .
 Option	Description
 _
+appl2	T{
+extra work for metrics without a PMID
+T}
+_
+appl3	T{
+check metadata consistency
+T}
+_
 appl4	T{
 report batch downsizing if \fIbatchsize\fP would exceed maximum PDU size
 T}
@@ -371,6 +396,7 @@ appl5	dump PDU stats at end if context is a host
 .BR pmLookupLabels (3),
 .BR pmRegisterDerived (3),
 .BR pmSpecLocalPMDA (3),
+.BR pmTraversePMNS (3),
 .BR PMNS (5),
 .BR pcp.conf (5)
 and

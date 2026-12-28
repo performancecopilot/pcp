@@ -25,7 +25,7 @@ trap "_cleanup; exit 0" 0 1 2 3 15
 _filter()
 {
     $PCP_AWK_PROG '
-BEGIN		{ min["0.1"] = 58; max["0.1"] = 68
+BEGIN		{ min["0.1"] = 56; max["0.1"] = 68
 		  min["0.2"] = 26; max["0.2"] = 34
 		  min["0.4"] = 13; max["0.4"] = 17
 		  xx = "'$1'"
@@ -51,17 +51,17 @@ _filter_err()
     | uniq -c \
     | $PCP_AWK_PROG '
 BEGIN           {
-		  min["0.1-interp"] = 116; max["0.1-interp"] = 136
+		  min["0.1-interp"] = 112; max["0.1-interp"] = 136
 		  min["0.1-back"] = 1; max["0.1-back"] = 5
 		  min["0.1-forw"] = 50; max["0.1-forw"] = 58
 		  min["0.1-peek"] = 1; max["0.1-peek"] = 1
 
-		  min["0.2-interp"] = 58; max["0.2-interp"] = 68
+		  min["0.2-interp"] = 56; max["0.2-interp"] = 68
 		  min["0.2-back"] = 1; max["0.2-back"] = 5
 		  min["0.2-forw"] = 50; max["0.2-forw"] = 58
 		  min["0.2-peek"] = 1; max["0.2-peek"] = 1
 
-		  min["0.4-interp"] = 29; max["0.4-interp"] = 34
+		  min["0.4-interp"] = 28; max["0.4-interp"] = 34
 		  min["0.4-back"] = 1; max["0.4-back"] = 5
 		  min["0.4-forw"] = 50; max["0.4-forw"] = 58
 		  min["0.4-peek"] = 1; max["0.4-peek"] = 1

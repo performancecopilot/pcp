@@ -70,33 +70,33 @@ main()
 
 	    fprintf(stderr, "metric: %s\n", namelist[i]);
 	    if ((n = pmLookupDesc(pmidlist[i], &desc)) < 0) {
-		fprintf(stderr, "pmLookupDesc failed: %s\n", pmErrStr(n));
+		fprintf(stderr, "pmLookupDesc: pmid %s failed: %s\n", pmIDStr(pmidlist[i]), pmErrStr(n));
 		exit(1);
 	    }
 
 	    if ((n = pmLookupText(pmidlist[i], PM_TEXT_ONELINE, &buf)) < 0)
-		fprintf(stderr, "pmLookupText: %s\n", pmErrStr(n));
+		fprintf(stderr, "pmLookupText: pmid: %s failed: %s\n", pmIDStr(pmidlist[i]), pmErrStr(n));
 	    else {
 		fprintf(stderr, "\nOneline Text: %s\n", buf);
 		free(buf);
 	    }
 
 	    if ((n = pmLookupInDomText(desc.indom, PM_TEXT_ONELINE, &buf)) < 0)
-		fprintf(stderr, "pmLookupInDomText: %s\n", pmErrStr(n));
+		fprintf(stderr, "pmLookupInDomText: indom: %s failed: %s\n", pmInDomStr(desc.indom), pmErrStr(n));
 	    else {
 		fprintf(stderr, "\nOneline InDomText: %s\n", buf);
 		free(buf);
 	    }
 
 	    if ((n = pmLookupText(pmidlist[i], PM_TEXT_HELP, &buf)) < 0)
-		fprintf(stderr, "pmLookupText: %s\n", pmErrStr(n));
+		fprintf(stderr, "pmLookupText: pmid: %s failed: %s\n", pmIDStr(pmidlist[i]), pmErrStr(n));
 	    else {
 		fprintf(stderr, "\nHelp Text: %s\n", buf);
 		free(buf);
 	    }
 
 	    if ((n = pmLookupInDomText(desc.indom, PM_TEXT_HELP, &buf)) < 0)
-		fprintf(stderr, "pmLookupInDomText: %s\n", pmErrStr(n));
+		fprintf(stderr, "pmLookupInDomText: indom: %s failed: %s\n", pmInDomStr(desc.indom), pmErrStr(n));
 	    else {
 		fprintf(stderr, "\nHelp InDomText: %s\n", buf);
 		free(buf);

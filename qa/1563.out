@@ -3,7 +3,8 @@ QA output created by 1562 --valgrind
 
 === -b 1 sample.ghosts ===
 === std out ===
-sample.ghosts: pmLookupName: No PMCD agent for domain of request
+
+sample.ghosts: Not a valid metric [no corresponding PMDA]
 === std err ===
 === filtered valgrind report ===
 Memcheck, a memory error detector
@@ -15,8 +16,10 @@ ERROR SUMMARY: 0 errors from 0 contexts ...
 
 === sample.ghosts sample.ghosts ===
 === std out ===
-sample.ghosts: pmLookupName: No PMCD agent for domain of request
-sample.ghosts: pmLookupName: No PMCD agent for domain of request
+
+sample.ghosts: Not a valid metric [no corresponding PMDA]
+
+sample.ghosts: Not a valid metric [no corresponding PMDA]
 === std err ===
 === filtered valgrind report ===
 Memcheck, a memory error detector
@@ -28,7 +31,8 @@ ERROR SUMMARY: 0 errors from 0 contexts ...
 
 === -b 1 sample.ghosts sampledso.bin ===
 === std out ===
-sample.ghosts: pmLookupName: No PMCD agent for domain of request
+
+sample.ghosts: Not a valid metric [no corresponding PMDA]
 
 sampledso.bin
     Data Type: 32-bit int  InDom: 30.2 0x7800002
@@ -44,11 +48,12 @@ ERROR SUMMARY: 0 errors from 0 contexts ...
 
 === sampledso.bin sample.ghosts ===
 === std out ===
-sample.ghosts: pmLookupName: No PMCD agent for domain of request
 
 sampledso.bin
     Data Type: 32-bit int  InDom: 30.2 0x7800002
     Semantics: instant  Units: none
+
+sample.ghosts: Not a valid metric [no corresponding PMDA]
 === std err ===
 === filtered valgrind report ===
 Memcheck, a memory error detector
@@ -60,7 +65,8 @@ ERROR SUMMARY: 0 errors from 0 contexts ...
 
 === sample.ghosts sampledso.bin ===
 === std out ===
-sample.ghosts: pmLookupName: No PMCD agent for domain of request
+
+sample.ghosts: Not a valid metric [no corresponding PMDA]
 
 sampledso.bin
     Data Type: 32-bit int  InDom: 30.2 0x7800002
@@ -76,9 +82,14 @@ ERROR SUMMARY: 0 errors from 0 contexts ...
 
 === sample.colour sample.ghosts sample.bin ===
 === std out ===
-sample.ghosts: pmLookupName: No PMCD agent for domain of request
-sample.colour: pmLookupDesc: Unknown or illegal metric identifier
-sample.bin: pmLookupDesc: Unknown or illegal metric identifier
+
+sample.colour
+    Metadata unavailable
+
+sample.ghosts: Not a valid metric [no corresponding PMDA]
+
+sample.bin
+    Metadata unavailable
 === std err ===
 === filtered valgrind report ===
 Memcheck, a memory error detector
@@ -90,11 +101,12 @@ ERROR SUMMARY: 0 errors from 0 contexts ...
 
 === sampledso.colour sample.ghosts sampledso.bin ===
 === std out ===
-sample.ghosts: pmLookupName: No PMCD agent for domain of request
 
 sampledso.colour
     Data Type: 32-bit int  InDom: 30.1 0x7800001
     Semantics: instant  Units: none
+
+sample.ghosts: Not a valid metric [no corresponding PMDA]
 
 sampledso.bin
     Data Type: 32-bit int  InDom: 30.2 0x7800002

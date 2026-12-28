@@ -1,10 +1,10 @@
 QA output created by 359
 First attempt ... expect nothing
-sample.volatile.metric: pmLookupName: Unknown metric name
-sampledso.volatile.metric: pmLookupName: Unknown metric name
+sample.volatile.metric: Not a valid metric [dynamic node in the PMNS]
+sampledso.volatile.metric: Not a valid metric [dynamic node in the PMNS]
 Second attempt ... expect nothing
-sample.volatile.metric: pmLookupName: Unknown metric name
-sampledso.volatile.metric: pmLookupName: Unknown metric name
+sample.volatile.metric: Not a valid metric [dynamic node in the PMNS]
+sampledso.volatile.metric: Not a valid metric [dynamic node in the PMNS]
 Once more, but with --container ... expect nothing
-sample.volatile.metric: pmLookupName: Unknown metric name
-sampledso.volatile.metric: pmLookupName: Unknown metric name
+sample.volatile.metric: Not a valid metric [dynamic node in the PMNS]
+sampledso.volatile.metric: Not a valid metric [dynamic node in the PMNS]

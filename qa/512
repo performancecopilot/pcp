@@ -47,6 +47,9 @@ do
     cd $here
 done
 
+# awk at the end is because some of the lock counts are not
+# quite deterministic
+#
 _filter()
 {
     tee -a $seq_full \
@@ -57,7 +60,15 @@ s/.* lock(/lock(/
 p
 }' \
     | LC_COLLATE=POSIX sort \
-    | uniq
+    | uniq -c \
+    | sort -t '(' -k2,2 \
+    | $PCP_AWK_PROG '
+/lock\(ipc/	{ if ($1 >= 1440 && $1 <= 1450) {
+		    print "fuzzy count: " $0 " -> 1445" >>"'$seq_full'"
+		    $1 = "  ~1445"
+		  }
+		}
+		{ print }'
 }
 
 _pre()

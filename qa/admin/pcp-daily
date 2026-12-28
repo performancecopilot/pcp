@@ -567,6 +567,14 @@ End-of-File
 #
 _is_vm_running()
 {
+    case "$1"
+    in
+	# these ones are neither virsh nor utm VMs
+	#
+	bozo|mac|bozo-vm)
+	    return 0
+	    ;;
+    esac
     if $use_virsh
     then
 	if sudo virsh list | grep -q " $1  *running"
@@ -806,6 +814,8 @@ in
 
     mac)
 	echo "mac" >>$tmp.hosts
+	echo "mac-deb" >>$tmp.hosts
+	echo "mac-fed" >>$tmp.hosts
 	;;
 esac
 

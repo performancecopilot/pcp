@@ -106,10 +106,10 @@ Goodbye
 Connected to primary pmlogger at ME
 sample.bin
     adv  on           1 hour [100 or "bin-100"]
-    adv  on  nl       1 hour [200 or "bin-200"]
+    adv  on           1 hour [200 or "bin-200"]
     adv  off nl              [300 or "bin-300"]
     adv  on           2 hour [400 or "bin-400"]
-    adv  on  nl       2 hour [500 or "bin-500"]
+    adv  on           2 hour [500 or "bin-500"]
     adv  off nl              [600 or "bin-600"]
     mand off nl              [700 or "bin-700"]
     mand off nl              [800 or "bin-800"]
@@ -123,10 +123,10 @@ checking advisory access for other2...
 Connected to primary pmlogger at ME
 sample.bin
     adv  on           1 hour [100 or "bin-100"]
-    adv  on  nl       1 hour [200 or "bin-200"]
+    adv  on           1 hour [200 or "bin-200"]
     adv  off nl              [300 or "bin-300"]
     adv  on           2 hour [400 or "bin-400"]
-    adv  on  nl       2 hour [500 or "bin-500"]
+    adv  on           2 hour [500 or "bin-500"]
     adv  off nl              [600 or "bin-600"]
     mand off nl              [700 or "bin-700"]
     mand off nl              [800 or "bin-800"]
@@ -136,10 +136,10 @@ Goodbye
 Connected to primary pmlogger at ME
 sample.bin
     adv  on           1 hour [100 or "bin-100"]
-    adv  on  nl       1 hour [200 or "bin-200"]
+    adv  on           1 hour [200 or "bin-200"]
     adv  off nl              [300 or "bin-300"]
     adv  on           2 hour [400 or "bin-400"]
-    adv  on  nl       2 hour [500 or "bin-500"]
+    adv  on           2 hour [500 or "bin-500"]
     adv  off nl              [600 or "bin-600"]
     mand off nl              [700 or "bin-700"]
     mand off nl              [800 or "bin-800"]

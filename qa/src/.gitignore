@@ -192,6 +192,7 @@ mv-bigbin.9
 mv-interp.1
 mv-interp.2
 nameall
+namestatus
 newcontext
 nullinst
 numberstr

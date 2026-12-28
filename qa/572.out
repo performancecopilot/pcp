@@ -1,12 +1,12 @@
 QA output created by 572
 
-sample.string.write_me: pmLookupDesc: Unknown or illegal metric identifier
+sample.string.write_me: pmLookupDesc: No PMCD agent for domain of request
 
 pmcd.numagents
 value NUMBER
-sample.string.write_me: pmLookupDesc: Unknown or illegal metric identifier
-trivial.time: pmLookupDesc: Unknown or illegal metric identifier
-simple.numfetch: pmLookupDesc: Unknown or illegal metric identifier
+sample.string.write_me: pmLookupDesc: No PMCD agent for domain of request
+trivial.time: pmLookupDesc: No PMCD agent for domain of request
+simple.numfetch: pmLookupDesc: No PMCD agent for domain of request
 
 === sample PMDA ===
 sample.string.write_me old value="13" new value="sample"
@@ -16,8 +16,8 @@ pmcd.numagents
 
 sample.string.write_me
     value "sample"
-trivial.time: pmLookupDesc: Unknown or illegal metric identifier
-simple.numfetch: pmLookupDesc: Unknown or illegal metric identifier
+trivial.time: pmLookupDesc: No PMCD agent for domain of request
+simple.numfetch: pmLookupDesc: No PMCD agent for domain of request
 
 === trivial PMDA ===
 sample.string.write_me old value="sample" new value="trivial"
@@ -30,7 +30,7 @@ sample.string.write_me
 
 trivial.time
 value NUMBER
-simple.numfetch: pmLookupDesc: Unknown or illegal metric identifier
+simple.numfetch: pmLookupDesc: No PMCD agent for domain of request
 
 === simple PMDA ===
 sample.string.write_me old value="trivial" new value="simple"
