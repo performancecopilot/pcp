@@ -29,7 +29,7 @@ try:
     import configparser as ConfigParser
 except ImportError:
     import ConfigParser
-import termios, struct, atexit, fcntl, sched, errno, time, re, sys, os
+import termios, struct, atexit, fcntl, sched, errno, time, re, sys, os, math
 
 # PCP Python PMAPI
 from pcp import pmapi, pmconfig
@@ -41,6 +41,9 @@ from cpmapi import PM_ERR_EOL, PM_IN_NULL, pmUsageMessage
 
 if sys.version >= '3':
     long = int
+
+def nonfinite(value):
+    return isinstance(value, float) and not math.isfinite(value)
 
 def py3round(number, ndigits=None):
     if sys.version >= '3':
@@ -1271,6 +1274,13 @@ class DstatTool(object):
     def mappend(self, valuesets, key, pmtype, value):
         "Add value into the given valueset for a later averaging calculation"
         valueset = self.mlookup(valuesets, key)
+        # Keep a non-finite reading only until a usable sample is available.
+        if nonfinite(value):
+            if valueset and self.update and self.delay > 1:
+                return valueset
+            valueset.clear()
+        elif valueset and nonfinite(valueset[0]):
+            valueset.clear()
         if value is None or pmtype not in [PM_TYPE_32, PM_TYPE_U32, PM_TYPE_64,
                                     PM_TYPE_U64, PM_TYPE_FLOAT, PM_TYPE_DOUBLE]:
             valueset = []
@@ -1336,7 +1346,7 @@ class DstatTool(object):
     @staticmethod
     def roundcsv(var):
         "Value rounding for comma-separated-value output"
-        if var is None:
+        if var is None or nonfinite(var):
             return ''
         if isinstance(var, str):
             return '"' + var + '"'
@@ -1497,8 +1507,7 @@ class DstatTool(object):
 
     def gshowcsv(self, plugin, results):
         "Return stat group results for CSV file"
-        line = ''
-        count = 0
+        fields = []
         totals = [0] * len(plugin.mgroup)
 
         # first iterate over the result and update all metric instance valuesets
@@ -1540,10 +1549,7 @@ class DstatTool(object):
                     continue
                 if plugin.grouptype == 2:   # total only
                     continue
-                if count > 0:
-                    line = line + CHAR['sep']
-                line = line + self.roundcsv(value)
-                count += 1
+                fields.append(self.roundcsv(value))
 
         if plugin.grouptype in [2, 3]:   # report 'total' (sum) calculation
             for i, name in enumerate(plugin.mgroup):        # e.g. [usr, sys, idl]
@@ -1559,12 +1565,9 @@ class DstatTool(object):
             if values and plugin.printtype == 'p':
                 for i in range(0, len(plugin.mgroup)):
                     totals[i] /= values
-            for value in totals:
-                if line != '':
-                    line = line + CHAR['sep']
-                line = line + self.roundcsv(value)
-        #sys.stderr.write("gshowcsv result line:\n%s%s\n" % (line, THEME['default']))
-        return line
+            if values or fields:
+                fields.extend(self.roundcsv(value) for value in totals)
+        return CHAR['sep'].join(fields)
 
     @staticmethod
     def scale_time(value, scale):
@@ -1628,18 +1631,14 @@ class DstatTool(object):
             value *= units.scaleCount
 
         ### Display units when base is exact 1000 or 1024
-        showunit = False
-        if colorstep is None:
-            if width >= len(str(base)) and not isinstance(value, str):
-                showunit = True
-                width = width - 1
+        showunit = colorstep is None and width >= len(str(base)) and not isinstance(value, str)
+        if showunit:
+            width -= 1
 
-        ### If this is a negative value, return a dash
-        if printtype in ('b', 'd', 'f') and value < 0:
-            if showunit:
-                return THEME['error'] + '-'.rjust(width) + CHAR['space'] + THEME['default']
-            else:
-                return THEME['error'] + '-'.rjust(width) + THEME['default']
+        ### Use a dash for non-finite readings and negative magnitudes
+        if nonfinite(value) or (printtype in ('b', 'd', 'f') and value < 0):
+            suffix = CHAR['space'] if showunit else ''
+            return THEME['error'] + '-'.rjust(width) + suffix + THEME['default']
 
         if op.bits and printtype in ('b', ):
             units = ('b', 'k', 'M', 'G', 'T', 'P', 'E', 'Z', 'Y')
