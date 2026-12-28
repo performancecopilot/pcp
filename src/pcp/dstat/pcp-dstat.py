@@ -1357,6 +1357,21 @@ class DstatTool(object):
         #sys.stderr.write("mshowcsv result:\n%s%s\n" % (line, THEME['default']))
         return line
 
+    def plugin_csv(self, plugin, results):
+        "Keep the following plugin in its own columns when this one has no data."
+        if plugin.grouptype is None:
+            row = CHAR['sep'].join(self.mshowcsv(plugin, i, results[name])
+                                   for i, name in enumerate(plugin.mgroup))
+            columns = len(plugin.names)
+        else:
+            row = self.gshowcsv(plugin, results)
+            if plugin.grouptype not in (2, 4):
+                return row
+            columns = len(plugin.mgroup)
+            if plugin.grouptype == 4:
+                columns -= 1  # The top sort key is not a displayed column.
+        return row or CHAR['sep'] * (columns - 1)
+
     def tshowcsv(self, plugin, stamp):
         value = self.showtime(plugin, stamp)
         line = value.ljust(plugin.width)
@@ -1875,12 +1890,8 @@ class DstatTool(object):
                     sep = CHAR['sep']
                 if plugin in self.timelist:
                     oline = oline + sep + self.tshowcsv(plugin, self.pmfg_ts)
-                elif plugin.grouptype is None:
-                    for m, name in enumerate(plugin.mgroup):
-                        oline = oline + sep + self.mshowcsv(plugin, m, results[name])
-                        sep = CHAR['sep']
                 elif plugin.mgroup:
-                    oline = oline + sep + self.gshowcsv(plugin, results)
+                    oline = oline + sep + self.plugin_csv(plugin, results)
 
         # Prepare the colors for intermediate updates
         # (last step in a loop is definitive)
