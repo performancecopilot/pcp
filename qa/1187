@@ -115,6 +115,68 @@ echo "Missing archive"
 pcp -z --archive /nosuchfile dstat --version
 echo "=== done" && echo
 
+# Keep the epoch after the interrupt columns to detect shifted headings.
+interrupts()
+{
+    echo "Interrupts $1"
+    csv="$tmp.$1.csv"
+    shift
+    DSTAT_TIMEFMT='%H:%M:%S' \
+        pcp -z --origin=+0.1 --archive "$here/archives/pcp-dstat" \
+        dstat --nocolor --time --int "$@" --epoch -o "$csv" 1 1 >"$tmp.out" || exit 1
+    awk -F'|' 'NR == 2 || NR == 4 {
+        gsub(/ +/, " ")
+        gsub(/^ | $/, "")
+        gsub(/ ?[|] ?/, "|")
+        gsub(/ ?: ?/, ":")
+        n = split($2, fields, ":")
+        if (n > 2) print n, fields[1], fields[n], $3
+        else print $0
+    }' "$tmp.out"
+    awk -F, 'NR >= 5 {
+        if (NF > 4) print NF, $2, $(NF-1), $NF
+        else print $0
+    }' "$csv"
+}
+interrupts total
+interrupts selected -I 10,IPI0
+interrupts combined -I 10,total
+interrupts full --full
+
+# User overrides may change the title, add a field or use a scalar metric.
+(
+    export HOME="$tmp.home"
+    mkdir -p "$HOME/.pcp/dstat" || exit 1
+    config="$HOME/.pcp/dstat/int"
+    printf '%s\n' '[int]' 'instances = 10' 'label = irq/%I' >"$config"
+    interrupts title --full
+    printf '%s\n' '[int]' 'instances = 10' 'extra = kernel.all.interrupts.total' \
+        'extra.label = copy' >"$config"
+    interrupts multiple --full
+    printf '%s\n' '[int]' 'int = kernel.all.intr' >"$config"
+    interrupts scalar --full
+) || exit 1
+
+# Exercise the md plugins without requiring a live RAID array.
+echo "RAID device and total"
+{
+    echo 'indom 60.1 { iname "vda" -> "md0" }'
+    for metric in read write read_bytes write_bytes aveq avactive
+    do
+        echo "metric disk.dev.$metric { name -> disk.md.$metric }"
+    done
+} >"$tmp.rewrite"
+pmlogrewrite -c "$tmp.rewrite" "$here/archives/pcp-dstat" "$tmp.md" || exit 1
+for plugin in md-avgqu md-avgrq md-svctm md-util
+do
+    DSTAT_TIMEFMT='%H:%M:%S' \
+        pcp -z --origin=+0.1 --archive "$tmp.md" \
+        dstat --nocolor --time "--$plugin" -M md0,total --epoch \
+        -o "$tmp.$plugin.csv" 1 1 >"$tmp.out" || exit 1
+    awk -F'|' 'NR == 2 || NR == 4 { gsub(/ /, ""); print }' "$tmp.out"
+    tail -n 3 "$tmp.$plugin.csv"
+done
+
 dstat "CSV stdout" --io --tcp --aio -o $tmp.csv | filter_info
 echo "CSV contents" | tee -a $seq_full
 cat $tmp.csv | tee -a $seq_full | filter_info

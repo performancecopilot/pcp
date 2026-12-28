@@ -274,6 +274,7 @@ class DstatPlugin(object):
         self.names = []     # list of all column names for the plugin
         self.mgroup = []    # list of names of metrics in this plugin
         self.igroup = []    # list of names of this plugins instances
+        self.instance_columns = False
         self.filtertype = None
 
     def apply(self, metric):
@@ -336,13 +337,19 @@ class DstatPlugin(object):
             return ['total']
         return self.igroup
 
+    def header_groups(self):
+        # A single %I field already has one column per displayed instance.
+        if self.instance_columns:
+            return [self.label]
+        return self.instlist()
+
     def title(self):
         if self.grouptype is None or self.grouptype == 4:
             width = self.statwidth()
             label = self.label[0:width].center(width).replace(' ', '-')
             return THEME['title'] + label + THEME['default']
         ret = ''
-        ilist = self.instlist()
+        ilist = self.header_groups()
         for i, name in enumerate(ilist):
             if name is None:
                 continue
@@ -368,18 +375,15 @@ class DstatPlugin(object):
                 if i + 1 != len(self.names):
                     ret = ret + CHAR['space']
             return ret
-        ilist = self.instlist()
-        for i, _ in enumerate(ilist):
-            for j, nick in enumerate(self.names):
-                label = nick[0:self.width].center(self.width)
-                ret = ret + THEME['subtitle'] + label + THEME['default']
-                if self.grouptype == 4:  # top
-                    return ret
-                if j + 1 != len(self.names):
-                    ret = ret + CHAR['space']
-            if i + 1 != len(ilist):
-                ret = ret + THEME['frame'] + CHAR['colon']
-        return ret
+        separator = THEME['frame'] + CHAR['colon']
+        names = self.names
+        if self.instance_columns and self.width < 5:
+            names = ['tot' if name == 'total' else name for name in names]
+        fields = [THEME['subtitle'] + name[:self.width].center(self.width) + THEME['default']
+                  for name in names]
+        if self.instance_columns:
+            return separator.join(fields)
+        return separator.join([CHAR['space'].join(fields)] * len(self.instlist()))
 
     def csvtitle(self):
         if self.grouptype is None or self.grouptype == 4:
@@ -388,7 +392,7 @@ class DstatPlugin(object):
                 return ret + '"' + CHAR['sep'] * (len(self.names) - 1)
             return ret + ' ' + self.names[0] + '"' + CHAR['sep'] * (len(self.names) - 2)
         ret = ''
-        ilist = self.instlist()
+        ilist = self.header_groups()
         for i, name in enumerate(ilist):
             if name is None:
                 continue
@@ -417,7 +421,7 @@ class DstatPlugin(object):
                     ret = ret + CHAR['sep']
                 ret = ret + '"' + nick + '"'
             return ret
-        ilist = self.instlist()
+        ilist = self.header_groups()
         for i, name in enumerate(ilist):
             if name is None:
                 continue
@@ -426,8 +430,6 @@ class DstatPlugin(object):
                 if j > 0 or i > 0:
                     ret = ret + CHAR['sep']
                 ret = ret + '"' + name + CHAR['colon'] + nick + '"'
-                if self.grouptype == 4:  # top
-                    return ret
         return ret
 
 
@@ -938,7 +940,7 @@ class DstatTool(object):
             self.append_plugin('int')
         elif opt in ['I']:
             insts = arg.split(',')
-            self.intlist = sorted(['line' + str(x) for x in insts if x != 'total'])
+            self.intlist = sorted(x for x in insts if x != 'total')
             if 'total' in insts:
                 self.intlist.append('total')
         elif opt in ['l']:
@@ -1160,6 +1162,17 @@ class DstatTool(object):
         for i, metric in enumerate(self.metrics):
             plugin = self.metrics[metric][12]
             insts = self.pmconfig.insts[i]
+            # Only a single %I field under a fixed title can share one heading.
+            plugin.instance_columns = (
+                plugin.filtertype == 'int' and plugin.grouptype in (1, 2, 3)
+                and len(plugin.mgroup) == 1 and self.metrics[metric][0] == '%I'
+                and '%I' not in plugin.label and insts[0][0] != PM_IN_NULL)
+            if plugin.instance_columns:
+                plugin.igroup = list(OrderedDict.fromkeys(insts[1]))
+                # pmConfig has already resolved selectors, including patterns.
+                plugin.instances = plugin.igroup
+                plugin.names = plugin.instlist()
+                continue
             for j in range(0, len(insts[0])):
                 inum, inst = insts[0][j], insts[1][j]
                 if inst not in plugin.igroup:
@@ -1560,7 +1573,8 @@ class DstatTool(object):
                 for i in range(0, len(plugin.mgroup)):
                     totals[i] /= values
             for value in totals:
-                if line != '':
+                # An empty first reading still occupies a column.
+                if count or line:
                     line = line + CHAR['sep']
                 line = line + self.roundcsv(value)
         #sys.stderr.write("gshowcsv result line:\n%s%s\n" % (line, THEME['default']))
