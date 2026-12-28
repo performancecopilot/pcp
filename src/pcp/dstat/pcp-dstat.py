@@ -523,6 +523,7 @@ class DstatTool(object):
         self.header = 1
         self.output = False
         self.update = True
+        self.previous_loop = None
         self.noupdate = False
         self.pidfile = False
         self.float = False
@@ -1256,9 +1257,9 @@ class DstatTool(object):
         #sys.stderr.write("tshow result:\n%s%s\n" % (line, THEME['default']))
         return line
 
-    def mgetkey(self, label, instid):
+    def mgetkey(self, name, instid):
         "Get valueset lookup key for a given metric instance"
-        return label + '[' + str(instid) + ']'
+        return name + '[' + str(instid) + ']'
 
     def mlookup(self, valuesets, key):
         "Perform valueset lookup for a given metric instance"
@@ -1294,19 +1295,19 @@ class DstatTool(object):
         if valueset:
             valuesets[key] = valueset
 
-    def mcleanup(self, valuesets, key):
-        "Reset a valueset for storing values for the next sample"
-        if step == op.delay:
-            valueset = self.mlookup(valuesets, key)
-            del valueset[:]
-            return valueset
-        return None
+    def mcleanup(self, current_loop):
+        "Discard samples from the previous interval, even if its final update was missing."
+        if self.update and current_loop == self.previous_loop:
+            return
+        for plugin in self.totlist:
+            plugin.valuesets.clear()
+        self.previous_loop = current_loop
 
     def mshow(self, plugin, index, result):
         "Display stat results"
-        metric = op.metrics[plugin.mgroup[index]]
+        name = plugin.mgroup[index]
+        metric = op.metrics[name]
         #sys.stderr.write("Result metric: %s\n" % metric)
-        label = metric[0]
         units = metric[2][1]
         width = metric[4]
         pmtype = metric[5].pmtype
@@ -1320,10 +1321,9 @@ class DstatTool(object):
         for instid, _, value in result:
             if count > 0:
                 line = line + sep
-            key = self.mgetkey(label, instid)
+            key = self.mgetkey(name, instid)
             valueset = self.mappend(valuesets, key, pmtype, value)
             value = self.maverage(valueset, key, pmtype)
-            self.mcleanup(valuesets, key)
             self.mupdate(valuesets, valueset, key)
             #sys.stderr.write("mshow result value:\n%s%s\n" % (value, THEME['default']))
             line = line + self.cprint(value, units, printtype, pmtype, width, colorstep)
@@ -1387,7 +1387,6 @@ class DstatTool(object):
             result = results[name]
             valuesets = metric[13]
             pmtype = metric[5].pmtype
-            label = metric[0]
             top_instance = None
             top_value = 0
             top_key = self.top_sort_key(name, plugin)  # boolean: top sort key?
@@ -1396,7 +1395,7 @@ class DstatTool(object):
                 plugin.igroup = []  # empty out for subsequent re-evaluation
 
             for instid, _, value in result:
-                key = self.mgetkey(label, instid)
+                key = self.mgetkey(name, instid)
                 valueset = self.mappend(valuesets, key, pmtype, value)
                 self.mupdate(valuesets, valueset, key)
 
@@ -1404,7 +1403,7 @@ class DstatTool(object):
             if top_key and pmtype in [PM_TYPE_32, PM_TYPE_U32, PM_TYPE_64,
                                     PM_TYPE_U64, PM_TYPE_FLOAT, PM_TYPE_DOUBLE]:
                 for instid, instname, value in result:
-                    key = self.mgetkey(label, instid)
+                    key = self.mgetkey(name, instid)
                     valueset = self.mlookup(valuesets, key)
                     value = self.maverage(valueset, key, pmtype)
                     if value > top_value:
@@ -1420,7 +1419,6 @@ class DstatTool(object):
                 metric = op.metrics[plugin.mgroup[i]]
                 result = results[name]
                 valuesets = metric[13]
-                label = metric[0]
                 units = metric[2][1]
                 width = metric[4]
                 pmtype = metric[5].pmtype
@@ -1436,7 +1434,7 @@ class DstatTool(object):
 
                 for instid, instname, _ in result:
                     if instname == inst:
-                        key = self.mgetkey(label, instid)
+                        key = self.mgetkey(name, instid)
                         valueset = self.mlookup(valuesets, key)
                         value = self.maverage(valueset, key, pmtype)
                 #sys.stderr.write("[%s] inst=%s value=%s\n" % (name, inst, str(value)))
@@ -1458,7 +1456,6 @@ class DstatTool(object):
                 values = 0
                 result = results[name]
                 valuesets = metric[13]
-                label = metric[0]
                 units = metric[2][1]
                 width = metric[4]
                 pmtype = metric[5].pmtype
@@ -1468,7 +1465,7 @@ class DstatTool(object):
                 for instid, instname, _ in result:
                     if plugin.cullinsts is not None and re.match(plugin.cullinsts, instname):
                         continue
-                    key = self.mgetkey(label, instid)
+                    key = self.mgetkey(name, instid)
                     valueset = self.mlookup(valuesets, key)
                     totals[i] += self.maverage(valueset, key, pmtype)
                     values += 1
@@ -1481,16 +1478,6 @@ class DstatTool(object):
             if line != '':
                 line = line + col
             line = line + self.cprintlist(totals, units, printtype, pmtype, width, colorstep)
-
-        # finally, throw away any values that are no longer needed
-        for i, name in enumerate(plugin.mgroup):        # e.g. [usr, sys, idl]
-            metric = op.metrics[name]
-            valuesets = metric[13]
-            label = metric[0]
-            for instid, _, _ in result:
-                key = self.mgetkey(label, instid)
-                valueset = self.mcleanup(valuesets, key)
-                self.mupdate(valuesets, valueset, key)
 
         #sys.stderr.write("gshow result line:\n%s%s\n" % (line, THEME['default']))
         return line
@@ -1826,6 +1813,8 @@ class DstatTool(object):
             oldvislist = vislist
         else:
             vislist = self.totlist
+
+        self.mcleanup(loop)
 
         # Fetch values
         try:
