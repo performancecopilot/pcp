@@ -1,0 +1,10 @@
+# Derived metric whose source is not listed in the [dynamic] section
+[pmuname]
+counter1 cpu
+
+[late:derived]
+pmu1.foo
+pmu1.bar
+
+[dynamic]
+pmu1.bar

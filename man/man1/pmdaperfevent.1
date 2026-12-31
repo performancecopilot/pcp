@@ -17,6 +17,7 @@
 \f3pmdaperfevent\f1 \- hardware performance counter performance metrics domain agent (PMDA)
 .SH SYNOPSIS
 \f3$PCP_PMDAS_DIR/perfevent/pmdaperfevent\f1
+[\f3\-D\f1 \f2debug\f1]
 [\f3\-d\f1 \f2domain\f1]
 [\f3\-l\f1 \f2logfile\f1]
 [\f3\-U\f1 \f2username\f1]
@@ -48,8 +49,14 @@ round-robin assignment of uncore counters needed for some AMD chips.
 .PP
 The PMDA also counts for events exposed in the kernel via
 /sys/bus/event_source/devices directory. The PMU device name and the event
-name must be mentioned in the configuration file. Otherwise, the metric won't
-be available to monitor through this PMDA.
+name must be mentioned in the configuration file for the event to be monitored
+from startup.
+If that file has a [dynamic] section, even an empty one, the other events are
+also visible and can be enabled at run time by using
+.BR pmstore (1)
+to set
+.I perfevent.hwcounters.<counter>.enabled
+to one.
 .PP
 The PMDA configures the counters to count events in both user and kernel mode.
 This means that the hardware counters are unavailable to use by normal
@@ -60,6 +67,24 @@ if they wish.
 See
 .BR perfalloc (1)
 for details.
+.PP
+All of the counters can also be switched off and on by using
+.BR pmstore (1)
+to set
+.I perfevent.control.enabled
+to zero or one.
+A lock held by
+.BR perfalloc (1)
+always takes precedence: the counters stay disabled until it is released,
+whatever value has been stored.
+The
+.I perfevent.control.lock_held
+metric reports whether such a lock is held.
+.PP
+An individual counter can be switched off and on in the same way, using its
+.I perfevent.hwcounters.<counter>.enabled
+metric.
+This setting is preserved when all of the counters are switched off and on.
 .PP
 Note that
 .B pmdaperfevent
@@ -96,7 +121,18 @@ be created or is not writable, output is written to the standard error instead.
 .TP
 .B \-U
 User account under which to run the agent.
-The default is the privileged "root" account.
+The default is the unprivileged "pcp" account.
+.RS
+.PP
+An unprivileged agent is usually not permitted to open an event once it is
+running, so every usable event discovered in /sys/bus/event_source/devices is
+opened during startup, at a cost of one file descriptor per event per CPU.
+Those not mentioned in the configuration file do not count until they are
+enabled with
+.BR pmstore (1).
+.PP
+With the "root" account they are only opened when they are first enabled.
+.RE
 .TP
 .B \-i
 listen on given port number for connection from
@@ -209,12 +245,39 @@ variable may be used to specify an alternative
 configuration file,
 as described in
 .BR pcp.conf (5).
+.SH DEBUGGING OPTIONS
+The
+.B \-D
+option enables the output of additional diagnostics on
+.I stderr
+to help triage problems, although the information is sometimes cryptic and
+primarily intended to provide guidance for developers rather than for end-users.
+.I debug
+is a comma separated list of debugging options; use
+.BR pmdbg (1)
+with the
+.B \-l
+option to obtain
+a list of the available debugging options and their meaning.
+.PP
+Debugging options specific to
+.B pmdaperfevent
+are as follows:
+.TS
+box;
+lf(B) | lf(B)
+lf(B) | lf(R) .
+Option	Description
+_
+appl0	trace changes to the state of the counters
+.TE
 .SH SEE ALSO
 .BR perfalloc (1),
 .BR perfevent.conf (5),
 .BR PCPIntro (1),
 .BR pmcd (1),
 .BR pmlogrewrite (1),
+.BR pmstore (1),
 .BR PMAPI (3),
 .BR pcp.conf (5),
 .BR pcp.env (5)
