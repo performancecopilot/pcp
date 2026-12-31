@@ -17,7 +17,9 @@
 
 import sys
 from pcp import pmapi
-from cpmapi import PM_TYPE_U32
+from cpmapi import PM_TYPE_U64
+
+UINT64_MAX = 0xffffffffffffffff
 
 class Ipcs(object):
     """ provides information on the inter-process communication
@@ -59,8 +61,8 @@ class Ipcs(object):
                 atom = self.context.pmExtractValue(
                                 result.contents.get_valfmt(index),
                                 result.contents.get_vlist(index, 0),
-                                desc.contents.type, PM_TYPE_U32)
-                values.append(int(atom.ul))
+                                desc.contents.type, PM_TYPE_U64)
+                values.append(int(atom.ull))
             else:
                 values.append(int(0))
         return values
@@ -111,7 +113,7 @@ class Ipcs(object):
     def report(self, values):
         kb = 1024
         pagesize = self.get_pagesize()
-        pagesize_kb = pagesize / kb
+        pagesize_kb = pagesize // kb
         if self.show_limit == 1:
             print("\n------ Messages Limits --------")
             print("max queues system wide = %u" %values[0])
@@ -119,8 +121,12 @@ class Ipcs(object):
             print("default max size of queue (bytes) = %u" %values[2])
             print("\n------ Shared Memory Limits --------")
             print("max number of segments = %u" %values[3])
-            print("max seg size (kbytes) = %u" %(values[4] / kb))
-            print("max total shared memory (kbytes) = %u" %(values[5] * pagesize_kb))
+            print("max seg size (kbytes) = %u" %(values[4] // kb))
+            # like ipcs(1), clamp rather than wrap at 64 bits
+            shmall_kb = values[5] * pagesize_kb
+            if shmall_kb > UINT64_MAX:
+                shmall_kb = UINT64_MAX - UINT64_MAX % pagesize_kb
+            print("max total shared memory (kbytes) = %u" %shmall_kb)
             print("min seg size (bytes) = %u" %values[6])
             print("\n------ Semaphore Limits --------")
             print("max number of arrays = %u" %values[7])
@@ -135,9 +141,9 @@ class Ipcs(object):
             print("used space = %u  bytes" %values[2])
             print("\n------ Shared Memory Status --------")
             print("segments allocated   %u" %values[3])
-            print("pages allocated    %u" %(values[4] / pagesize))
-            print("pages resident   %u" %(values[5] / pagesize))
-            print("pages swapped   %u" %values[6])
+            print("pages allocated    %u" %(values[4] // pagesize))
+            print("pages resident   %u" %(values[5] // pagesize))
+            print("pages swapped   %u" %(values[6] // pagesize))
             print("Swap performance: %u attempts     %u successes" %(values[7], values[8]))
             print("\n------ Semaphore Status --------")
             print("used arrays = %u" %values[9])

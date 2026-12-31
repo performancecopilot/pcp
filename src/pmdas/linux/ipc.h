@@ -27,9 +27,9 @@
 #endif
 
 typedef struct {
-    unsigned int	shm_tot; /* total allocated shm */
-    unsigned int	shm_rss; /* total resident shm */
-    unsigned int	shm_swp; /* total swapped shm */
+    unsigned long long	shm_tot; /* total allocated shm (bytes) */
+    unsigned long long	shm_rss; /* total resident shm (bytes) */
+    unsigned long long	shm_swp; /* total swapped shm (bytes) */
     unsigned int	used_ids; /* currently existing segments */
     unsigned int	swap_attempts; /* the count swap attempts */
     unsigned int	swap_successes; /* the count swap successes */
@@ -38,11 +38,11 @@ typedef struct {
 extern int refresh_shm_info(shm_info_t *);
 
 typedef struct {
-    unsigned int	shmmax; /* maximum shared segment size (bytes) */
+    unsigned long long	shmmax; /* maximum shared segment size (bytes) */
     unsigned int	shmmin; /* minimum shared segment size (bytes) */
     unsigned int	shmmni; /* maximum number of segments system wide */
     unsigned int	shmseg; /* maximum shared segments per process */
-    unsigned int	shmall; /* maximum shared memory system wide (pages) */
+    unsigned long long	shmall; /* maximum shared memory system wide (pages) */
 } shm_limits_t;
 
 extern int refresh_shm_limits(shm_limits_t *);
