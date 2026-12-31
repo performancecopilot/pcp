@@ -1,0 +1,141 @@
+#!/usr/bin/env pmpython
+#
+# Exercise overlapping pmproxy /health probes, using a stand-in for pmcd
+# that accepts connections but only responds when told to.
+#
+# Copyright (c) 2026 Jalal Al-Rashdi.
+#
+# This program is free software; you can redistribute it and/or modify it
+# under the terms of the GNU General Public License as published by the
+# Free Software Foundation; either version 2 of the License, or (at your
+# option) any later version.
+#
+
+import argparse
+import http.client
+import select
+import socket
+import sys
+import threading
+
+HOST = "127.0.0.1"
+TIMEOUT = 30    # an upper bound only, nothing waits this long on success
+
+
+class SlowPmcd:
+    """Accepts connections, holding each one until pass_on or refuse"""
+    def __init__(self, port, pmcd_port):
+        self.pmcd_port = pmcd_port
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        self.sock.bind((HOST, port))
+        self.sock.listen(16)
+        self.sock.settimeout(TIMEOUT)
+
+    def accept(self):
+        return self.sock.accept()[0]
+
+    def connection_waiting(self):
+        return bool(select.select([self.sock], [], [], 0)[0])
+
+    def pass_on(self, conn):
+        """Complete the check, by relaying to and from the real pmcd"""
+        pmcd = socket.create_connection(("localhost", self.pmcd_port), TIMEOUT)
+        threading.Thread(target=self.relay, args=(conn, pmcd),
+                         daemon=True).start()
+
+    @staticmethod
+    def relay(conn, pmcd):
+        peers = {conn: pmcd, pmcd: conn}
+        try:
+            while True:
+                for sock in select.select(list(peers), [], [])[0]:
+                    data = sock.recv(65536)
+                    if not data:
+                        return
+                    peers[sock].sendall(data)
+        except OSError:
+            pass
+        finally:
+            conn.close()
+            pmcd.close()
+
+    @staticmethod
+    def refuse(conn):
+        """Complete the check, by closing the connection"""
+        conn.close()
+
+
+def send(port, probe):
+    conn = http.client.HTTPConnection(HOST, port, timeout=TIMEOUT)
+    conn.request("GET", "/health/" + probe)
+    return conn
+
+
+def receive(name, conn):
+    response = conn.getresponse()
+    body = response.read().decode().strip()
+    print("%s: %d %s" % (name, response.status, body))
+    conn.close()
+
+
+def responded(conn):
+    return bool(select.select([conn.sock], [], [], 0)[0])
+
+
+def settle(port):
+    """Wait until pmproxy has dealt with everything sent to it earlier.
+
+    pmproxy has one event loop, so by the time a second new connection
+    has been answered it has seen all that arrived before the first one.
+    """
+    for _ in range(2):
+        conn = send(port, "liveness")
+        conn.getresponse().read()
+        conn.close()
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--port", type=int, required=True,
+                        help="pmproxy port")
+    parser.add_argument("--slow-port", type=int, required=True,
+                        help="port for the pmcd stand-in, as pmproxy has it")
+    parser.add_argument("--pmcd-port", type=int, required=True,
+                        help="port of the real pmcd")
+    args = parser.parse_args()
+    port = args.port
+    pmcd = SlowPmcd(args.slow_port, args.pmcd_port)
+
+    print("== overlapping probes, pmcd not responding")
+    startup = send(port, "startup")
+    check = pmcd.accept()
+    readiness = send(port, "readiness")
+    leaver = send(port, "readiness")
+    settle(port)
+    receive("liveness", send(port, "liveness"))
+    print("startup waiting:", not responded(startup))
+    print("readiness waiting:", not responded(readiness))
+    print("connection shared:", not pmcd.connection_waiting())
+
+    print("== one probe disconnects, then pmcd responds")
+    leaver.close()
+    settle(port)
+    pmcd.pass_on(check)
+    receive("startup", startup)
+    receive("readiness", readiness)
+    print("connection shared:", not pmcd.connection_waiting())
+
+    print("== next probe starts a new check")
+    readiness = send(port, "readiness")
+    pmcd.refuse(pmcd.accept())
+    receive("readiness", readiness)
+    receive("liveness", send(port, "liveness"))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, http.client.HTTPException) as error:
+        print("FAIL: %s: %s" % (type(error).__name__, error))
+        sys.exit(1)

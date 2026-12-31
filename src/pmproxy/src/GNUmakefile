@@ -35,7 +35,7 @@ PCPLIB_LDFLAGS += \
 
 ifeq "$(HAVE_LIBUV)" "true"
 LCFLAGS += $(LIBUVCFLAGS) -DHAVE_LIBUV=1
-SERVLETS = search.c series.c webapi.c logger.c
+SERVLETS = search.c series.c webapi.c logger.c health.c
 CFILES += server.c http.c pcp.c uv_callback.c keys.c $(SERVLETS)
 HFILES += server.h http.h pcp.h uv_callback.h
 CFILES += openmetrics.c opentelemetry.c

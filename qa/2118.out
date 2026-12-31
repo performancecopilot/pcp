@@ -1,0 +1,13 @@
+QA output created by 2118
+== overlapping probes, pmcd not responding
+liveness: 200 {"success":true}
+startup waiting: True
+readiness waiting: True
+connection shared: True
+== one probe disconnects, then pmcd responds
+startup: 503 {"message":"PMDA installation is in progress","success":false}
+readiness: 200 {"success":true}
+connection shared: True
+== next probe starts a new check
+readiness: 503 {"message":"pmcd is not accepting connections","success":false}
+liveness: 200 {"success":true}

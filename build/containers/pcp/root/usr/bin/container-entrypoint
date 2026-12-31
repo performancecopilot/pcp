@@ -7,11 +7,19 @@ PCP_DOMAIN_AGENTS=${PCP_DOMAIN_AGENTS:-''}; export PCP_DOMAIN_AGENTS
 HOST_MOUNT=${HOST_MOUNT:-''}; export HOST_MOUNT
 KEY_SERVERS=${KEY_SERVERS:-'localhost:6379'}; export KEY_SERVERS
 
+# pmproxy health probes check the pmcd in this container, if there is one
+if [[ ",${PCP_SERVICES}," = *",pmcd,"* ]]; then
+    HEALTH_PMCD_HOST='localhost'
+else
+    HEALTH_PMCD_HOST=''
+fi
+export HEALTH_PMCD_HOST
+
 mkdir -p /etc/systemd/system/pmcd.service.d
 # shellcheck disable=SC2016
 envsubst '$HOST_MOUNT' < /usr/share/container-scripts/pcp/10-host_mount.conf.template > /etc/systemd/system/pmcd.service.d/10-host_mount.conf
 # shellcheck disable=SC2016
-envsubst '$KEY_SERVERS' < /usr/share/container-scripts/pcp/pmproxy.conf.template > /etc/pcp/pmproxy/pmproxy.conf
+envsubst '$KEY_SERVERS $HEALTH_PMCD_HOST' < /usr/share/container-scripts/pcp/pmproxy.conf.template > /etc/pcp/pmproxy/pmproxy.conf
 
 echo "Enabling PCP services: ${PCP_SERVICES}"
 for service in ${ALL_PCP_SERVICES//,/ }; do

@@ -40,6 +40,11 @@ tags:
     The timeout interval is configurable at context creation time, and as such the *polltimeout* parameter can be used anywhere the *hostspec* is specified. It sets the context timeout in terms of length of inactive time. The unit for the timeout value is seconds and the default is 5.
 
     To specify a specific existing context in any PMAPI web request, the endpoints can be accessed with either the *context* parameter or embedded in the endpoint URL itself, such as **/pmapi/[number]/fetch**.
+- name: HEALTH PROBES
+  description: |
+    These interfaces report the health of [pmproxy](https://man7.org/linux/man-pages/man1/pmproxy.1.html)(1) and, optionally, a [pmcd](https://man7.org/linux/man-pages/man1/pmcd.1.html)(1). They are designed for use as container orchestration system probes, where a response is considered healthy if it has an HTTP status code of 200, and unhealthy otherwise.
+
+    The **pmcd** that is checked can be set, or this check can be disabled, using the *pmcd_host* option in the *[health]* section of the **pmproxy** configuration file. By default it is the **pmcd** on the local host.
 - name: NOTES
   description: |
     For the REST APIs, errors generally result in HTTP-level error responses. Wherever possible, any PMAPI error string will also be provided in a message along 
@@ -1558,8 +1563,86 @@ paths:
         200:
           description: OK
 
+  /health/startup:
+    get:
+      tags:
+      - HEALTH PROBES
+      summary: Reports whether startup is complete
+      description: |
+        Unhealthy until **pmcd** is accepting connections and, if it is on the local host, until any automated PMDA installations it is performing have finished. PMDA installations that were attempted and failed are ignored.
+      responses:
+        200:
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/health'
+              example:
+                success: true
+        503:
+          description: Unhealthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/health'
+              example:
+                message: PMDA installation is in progress
+                success: false
+
+  /health/liveness:
+    get:
+      tags:
+      - HEALTH PROBES
+      summary: Reports whether pmproxy is responding to requests
+      description: |
+        The state of **pmcd** does not affect the response.
+      responses:
+        200:
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/health'
+              example:
+                success: true
+
+  /health/readiness:
+    get:
+      tags:
+      - HEALTH PROBES
+      summary: Reports whether requests for live performance data can be served
+      description: |
+        Unhealthy while **pmcd** is not accepting connections.
+      responses:
+        200:
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/health'
+              example:
+                success: true
+        503:
+          description: Unhealthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/health'
+              example:
+                message: pmcd is not accepting connections
+                success: false
+
 components:
   schemas:
+    health:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Reason for an unhealthy response
+        success:
+          type: boolean
+
     seriesIDs:
       title: Without Time Window
       type: array
