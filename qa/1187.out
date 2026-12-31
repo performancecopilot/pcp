@@ -22,6 +22,9 @@ Per CPU
 === std err
 === done
 
+Per CPU usage with excess idle time
+100   0   0   0   0   0   0   0
+
 CPU
 === std out
 ----system---- ------total-cpu-usage------
@@ -313,7 +316,7 @@ CSV instances contents
 "time","cpu1 usage:usr","cpu1 usage:sys","cpu1 usage:idl","cpu1 usage:wai","cpu1 usage:stl","cpu2 usage:usr","cpu2 usage:sys","cpu2 usage:idl","cpu2 usage:wai","cpu2 usage:stl","total usage:usr","total usage:sys","total usage:idl","total usage:wai","total usage:stl","0","1","2","3","4","5","6","7"
 10-02 17:04:49,,,,,,,,,,,,,,,,
 10-02 17:04:50,0,0,99,0,0,1,1,98,0,0,12.762,0.487,85.325,0,0,100,1,2,3.800,4.800,1,1.900,2.900
-10-02 17:04:51,0,0,99.900,0,0,0,1,99.900,0,0,12.850,0.250,87.862,0,0,100,0.100,0.100,-0.800,-0.800,0.100,-0.800,-0.800
+10-02 17:04:51,0,0,99.900,0,0,0,1,99.900,0,0,12.850,0.250,87.862,0,0,100,0.100,0.100,0,0,0.100,0,0
 10-02 17:04:52,0,0,100,0,0,0,0,100,0,0,12.500,0,87.250,0,0,100,0,0,0,1,0,1,0
 CSV instances complete
 Millisecond timestamps

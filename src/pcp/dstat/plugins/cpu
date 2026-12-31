@@ -36,5 +36,6 @@ label = per cpu usage
 printtype = p
 precision = 0
 colorstep = 34
-percpu = 100 - 100 * (rate(kernel.percpu.cpu.idle))
+# Idle time can exceed the sample interval due to counter granularity.
+percpu = rate(kernel.percpu.cpu.idle) > 1 ? mkconst(0.0, semantics=instant) : 100 - 100 * rate(kernel.percpu.cpu.idle)
 percpu.label = %i
