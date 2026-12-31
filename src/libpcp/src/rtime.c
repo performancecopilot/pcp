@@ -354,11 +354,16 @@ __pmParseCtime(
 	    tm.tm_hour = 0;
 	tm.tm_min = 0;				/* for moreError checking */
 	parseInt(&scan, 0, 59, &tm.tm_min);
-	if (parseChar(&scan, ':')) {
-	    if (parseDouble(&scan, 0.0, 61.0, &d)) {
-		tm.tm_sec = (int)d;	/* tm_sec is in range 0-60 */
-		tm.tm_yday = (int)((long double)1000000000 * (long double)(d - tm.tm_sec));
+	if (parseChar(&scan, ':') && parseDouble(&scan, 0.0, 61.0, &d)) {
+	    struct timespec	tspec;
+
+	    pmtimespecFromReal(d, &tspec);
+	    if (tspec.tv_nsec >= 1000000000) {
+		tspec.tv_nsec -= 1000000000;
+		tspec.tv_sec++;
 	    }
+	    tm.tm_sec = (int)tspec.tv_sec;
+	    tm.tm_yday = (int)tspec.tv_nsec;
 	}
     }
     if (parse3char(&scan, ampm, N_AMPM, &pm)) {

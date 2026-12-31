@@ -41,7 +41,7 @@ static int passes = 0;
     } while (0)
 
 /*
- * Attempt to parse a relative-time string using the given end boundary.
+ * Attempt to parse a time string using the given end boundary.
  * Returns the parsed timespec, or {-1, 0} on parse failure.
  */
 static struct timespec
@@ -160,6 +160,25 @@ test_positive_offsets_still_work(struct timespec *now)
     }
 }
 
+static void
+test_absolute_seconds(void)
+{
+    struct timespec	end = { 120, 0 };
+    struct timespec	result;
+
+    printf("\n--- Absolute fractional seconds ---\n");
+    pmNewZone("UTC");
+    result = parse_with_end("@00:00:51.001", &end);
+    CHECK(result.tv_sec == 51 && result.tv_nsec == 1000000,
+	  "@00:00:51.001 preserves the millisecond");
+    result = parse_with_end("@00:00:59.999999999", &end);
+    CHECK(result.tv_sec == 59 && result.tv_nsec == 999999999,
+	  "@00:00:59.999999999 preserves the last nanosecond");
+    result = parse_with_end("@00:00:59.9999999996", &end);
+    CHECK(result.tv_sec == 60 && result.tv_nsec == 0,
+	  "@00:00:59.9999999996 rounds to the next minute");
+}
+
 /*
  * ISO-8601 with Z suffix — must not crash.  The exact return value
  * depends on getdate grammar support, which is fine; survival is mandatory.
@@ -222,6 +241,7 @@ main(int argc, char *argv[])
     test_negative_offsets_succeed_with_now_end(&now);
     test_positive_offsets_still_work(&now);
     test_iso8601_z_suffix_does_not_crash(&now);
+    test_absolute_seconds();
 
     printf("\n=== Results: %d passed, %d failed ===\n", passes, failures);
     return failures ? 1 : 0;
