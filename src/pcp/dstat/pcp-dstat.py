@@ -1367,7 +1367,7 @@ class DstatTool(object):
     def instance_match(inst, plugin):
         if plugin.instances and inst in plugin.instances:
             return True
-        return plugin.grouptype in [1, 4]
+        return plugin.grouptype in [1, 3, 4]
 
     @staticmethod
     def top_sort_key(name, plugin):

@@ -125,6 +125,12 @@ echo "CSV instances contents" | tee -a $seq_full
 cat $tmp.csv2 | tee -a $seq_full | filter_info
 echo "CSV instances complete" | tee -a $seq_full
 
+echo "Network interface pattern and total"
+# The archive has traffic on both enp0s25 and tun0.
+pcp -z --origin=+0.1 --archive "$here/archives/20201109-b" \
+    dstat --net -N 'enp.*,total' -o "$tmp.csvnet" 1 1
+cat $tmp.csvnet | tee -a $seq_full | filter_info
+
 echo "Millisecond timestamps"
 # The archive starts at 06:04:49.715127 UTC.
 # Use an absolute origin to ensure the whole-second sample is exact.
