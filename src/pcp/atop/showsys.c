@@ -1354,7 +1354,7 @@ static char *
 sysprt_SHMRSS(struct sstat *sstat, extraparam *notused, int badness, int *color) 
 {
         static char buf[16]="shrss  ";
-        count_t value = sstat->mem.shmrss * 1024;
+        count_t value = sstat->mem.shmrss;	/* bytes */
         val2memstr(value, buf+6, sizeof buf-6, MBFORMAT, 0, 0);
 	*color = -1;
         return buf;
@@ -1366,7 +1366,7 @@ static char *
 sysprt_SHMSWP(struct sstat *sstat, extraparam *notused, int badness, int *color) 
 {
         static char buf[16]="shswp  ";
-        count_t value = sstat->mem.shmswp * 1024;
+        count_t value = sstat->mem.shmswp;	/* bytes */
         val2memstr(value, buf+6, sizeof buf-6, MBFORMAT, 0, 0);
 	*color = -1;
         return buf;
