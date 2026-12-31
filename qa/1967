@@ -1,0 +1,62 @@
+#!/bin/sh
+# PCP QA Test No. 1967
+# pmlogger_daily - run pmlogger_daily_report for the primary pmlogger only
+# https://github.com/performancecopilot/pcp/issues/2848
+#
+
+seq=`basename $0`
+echo "QA output created by $seq"
+
+# get standard environment, filters and checks
+. ./common.product
+. ./common.filter
+. ./common.check
+
+[ -x $PCP_BINADM_DIR/pmlogger_daily_report ] || \
+    _notrun "pmlogger_daily_report not installed"
+[ -f $PCP_VAR_DIR/config/pmlogconf/zeroconf/disk ] || \
+    _notrun "zeroconf pmlogconf files not installed"
+
+_cleanup()
+{
+    cd $here
+    $sudo rm -rf $tmp $tmp.*
+}
+
+status=1	# failure is the default!
+trap "_cleanup; exit \$status" 0 1 2 3 15
+
+# keep only the pmlogger_daily_report callbacks, and from those only the
+# directory of the archive
+#
+_filter()
+{
+    tee -a $seq_full \
+    | sed -n -e '/^+ .*pmlogger_daily_report /s@.*/\([^/]*\)/[^/]*$@report for \1@p'
+}
+
+# real QA test starts here
+mkdir $tmp
+yesterday=`pmdate -1d %Y%m%d`
+for dir in primary other
+do
+    mkdir $tmp/$dir
+    for ext in 0 index meta
+    do
+	cp archives/ok-foo.$ext $tmp/$dir/$yesterday.00.10.$ext
+    done
+done
+
+cat <<End-of-File >$tmp.control
+\$version=1.1
+LOCALHOSTNAME	y   n	$tmp/primary	-c ./config
+LOCALHOSTNAME	n   n	$tmp/other	-c ./config
+End-of-File
+
+# -N, so nothing is changed and no report is written
+#
+pmlogger_daily -N -V -P -x never -c $tmp.control 2>&1 | _filter
+
+# success, all done
+status=0
+exit
