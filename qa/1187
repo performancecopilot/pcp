@@ -91,6 +91,12 @@ dstat "Zero Disks" --all -D --full
 dstat "Disk" --io
 dstat "Kernel" --ipc --sys --utmp
 dstat "Memory" --mem-adv --swap
+# This archive has both /dev/dm-1 and /dev/zram0.
+dstat_archive "$here/archives/20201109-b" "Swap total" --swap -S total
+# The total must include both devices even when one is named /dev/total.
+echo 'indom 60.6 { iname "/dev/zram0" -> "/dev/total" }' >$tmp.conf
+pmlogrewrite -c $tmp.conf "$here/archives/20201109-b" $tmp.swap
+dstat_archive "$tmp.swap" "Swap device named total" --swap -S total
 dstat "Per Interface" --net -N enp0s25,wlp3s0,tun0
 dstat "Per Interface in bits" --net -N enp0s25 --bits
 dstat "Per Interface packets" --net-packets -N enp0s25,wlp3s0,tun0
@@ -118,6 +124,11 @@ echo "=== done" && echo
 dstat "CSV stdout" --io --tcp --aio -o $tmp.csv | filter_info
 echo "CSV contents" | tee -a $seq_full
 cat $tmp.csv | tee -a $seq_full | filter_info
+echo "CSV complete" | tee -a $seq_full
+
+dstat_archive "$here/archives/20201109-b" "Swap device and total" --swap -S zram0$,total -o $tmp.csv3 | filter_info
+echo "Swap CSV contents" | tee -a $seq_full
+cat $tmp.csv3 | tee -a $seq_full | filter_info
 echo "CSV complete" | tee -a $seq_full
 
 dstat "CSV instances" --cpu -C 1,2,total --cpu-use -o $tmp.csv2 | filter_info

@@ -961,8 +961,10 @@ class DstatTool(object):
         elif opt in ['s']:
             self.append_plugin('swap')
         elif opt in ['S']:
-            # pylint: disable=consider-using-generator
-            self.swaplist = list(['/dev/' + str(x) for x in arg.split(',')])
+            insts = arg.split(',')
+            self.swaplist = ['/dev/' + x for x in insts if x != 'total']
+            if 'total' in insts:
+                self.swaplist.append('total')
         elif opt in ['t']:
             self.append_plugin('time')
         elif opt in ['T']:
@@ -1170,6 +1172,10 @@ class DstatTool(object):
                     name = name.replace('%i', str(inum)).replace('%I', inst)
                 if name not in plugin.names:
                     plugin.names.append(name)   # instance names
+
+            # Use the selected device names when displaying swap alongside its total.
+            if plugin.filtertype == 'swap' and plugin.grouptype == 3:
+                plugin.instances = plugin.igroup
 
         self.pmconfig.finalize_options()
         self.finalize_options()
