@@ -26,12 +26,16 @@
  * instance domains.  This involves a round trip to pmcd and it does not
  * change frequently (certainly not for processing results of one sample).
  */
-struct __pmInDomCache {
-   pmInDom	indom;
+struct __pmInDomNames {
    int		*codes;	/* saved from pmGetInDom */
    char		**names;
    unsigned int	size;
-   unsigned int	refreshed;
+   unsigned int	refs;
+};
+
+struct __pmInDomCache {
+   pmInDom	indom;
+   struct __pmInDomNames *current;
 };
 
 /*
@@ -88,6 +92,7 @@ struct __pmFetchGroupItem {
 	    struct __pmFetchGroupConversionSpec conv;
 	    int *output_inst_codes;	/* NB: may be NULL */
 	    char **output_inst_names;	/* NB: may be NULL */
+	    struct __pmInDomNames *names; /* backs output_inst_names */
 	    pmAtomValue *output_values;	/* NB: may be NULL */
 	    int output_type;
 	    int *output_stss;	/* NB: may be NULL */
@@ -234,9 +239,7 @@ pmfg_lookup_indom(pmFG pmfg, const char *metric, pmFGI item)
 	return -ENOMEM;
     pmfg->unique_indoms = indoms;
     pmfg->unique_indoms[pmfg->num_unique_indoms].indom = indom;
-    pmfg->unique_indoms[pmfg->num_unique_indoms].codes = NULL;
-    pmfg->unique_indoms[pmfg->num_unique_indoms].names = NULL;
-    pmfg->unique_indoms[pmfg->num_unique_indoms].refreshed = 0;
+    pmfg->unique_indoms[pmfg->num_unique_indoms].current = NULL;
     pmfg->num_unique_indoms++;
 
     /*
@@ -593,6 +596,23 @@ pmfg_reinit_item(pmFGI item)
 	*item->u.indom.output_sts = PM_ERR_VALUE;
 }
 
+/*
+ * A later metric can refresh the same domain during this fetch.  Keep
+ * the old names until all outputs using them have been reset, including
+ * discrete values retained across fetches.
+ */
+static void
+pmfg_release_names(struct __pmInDomNames *names)
+{
+    if (names == NULL)
+	return;
+    if (--names->refs == 0) {
+	free(names->codes);
+	free(names->names);
+	free(names);
+    }
+}
+
 static void
 pmfg_reinit_indom(pmFGI item)
 {
@@ -608,6 +628,8 @@ pmfg_reinit_indom(pmFGI item)
     if (item->u.indom.output_inst_names)
 	for (i = 0; i < item->u.indom.output_maxnum; i++)
 	    item->u.indom.output_inst_names[i] = NULL;	/* ptr into names[] */
+    pmfg_release_names(item->u.indom.names);
+    item->u.indom.names = NULL;
 
     if (item->u.indom.output_stss)
 	for (i = 0; i < item->u.indom.output_maxnum; i++)
@@ -889,12 +911,61 @@ pmfg_fetch_timeval(pmFG pmfg, pmFGI item, pmResult *newResult)
     }
 }
 
+static char *
+pmfg_inst_name(const struct __pmInDomNames *names, int inst)
+{
+    unsigned int i;
+
+    if (names == NULL)
+	return NULL;
+    for (i = 0; i < names->size; i++) {
+	if (names->codes[i] == inst)
+	    return names->names[i];
+    }
+    return NULL;
+}
+
+/* The cache and each item returning names hold one reference apiece. */
+static struct __pmInDomNames *
+pmfg_get_names(struct __pmInDomCache *cache, const pmValueSet *iv)
+{
+    struct __pmInDomNames *names = cache->current;
+    int count;
+    int i;
+
+    if (names) {
+	for (i = 0; i < iv->numval; i++) {
+	    if (!pmfg_inst_name(names, iv->vlist[i].inst)) {
+		pmfg_release_names(names);
+		cache->current = NULL;
+		break;
+	    }
+	}
+    }
+
+    /* If lookup fails we can still deliver values without names. */
+    if (cache->current == NULL) {
+	names = calloc(1, sizeof(*names));
+	if (names == NULL)
+	    return NULL;
+	count = pmGetInDom(cache->indom, &names->codes, &names->names);
+	if (count < 0) {
+	    free(names);
+	    return NULL;
+	}
+	names->size = count;
+	names->refs = 1;
+	cache->current = names;
+    }
+    names->refs++;
+    return names;
+}
+
 static void
 pmfg_fetch_indom(pmFG pmfg, pmFGI item, pmResult *newResult)
 {
     int i, sts = 0;
-    unsigned int j, k;
-    struct __pmInDomCache *cache;
+    unsigned int j;
     const pmValueSet *iv;
     pmInDom indom;
 
@@ -934,53 +1005,14 @@ pmfg_fetch_indom(pmFG pmfg, pmFGI item, pmResult *newResult)
 	    return; /* NB: leave outputs alone. */
     }
 
-    /*
-     * Analyze newResult to see whether it only contains instances we
-     * already know.
-     */
-    cache = NULL;
-    indom = item->u.indom.metric_desc.indom;
-    for (j = 0; j < pmfg->num_unique_indoms; j++) {
-	if (indom != pmfg->unique_indoms[j].indom)
-	    continue;
-	cache = &pmfg->unique_indoms[j];
-	break;
-    }
-    if (cache && cache->refreshed &&
-	item->u.indom.output_inst_names) {	/* Caller interested at all? */
-	for (j = 0; j < (unsigned int)iv->numval; j++) {
-	    for (k = 0; k < cache->size; k++)
-		if (cache->codes[k] == iv->vlist[j].inst)
-		    break;
-	    if (k >= cache->size) {
-		cache->refreshed = 0;
+    if (item->u.indom.output_inst_names && iv->numval > 0) {
+	indom = item->u.indom.metric_desc.indom;
+	for (j = 0; j < pmfg->num_unique_indoms; j++) {
+	    if (indom == pmfg->unique_indoms[j].indom) {
+		item->u.indom.names = pmfg_get_names(&pmfg->unique_indoms[j], iv);
 		break;
 	    }
 	}
-    }
-    if (cache && !cache->refreshed) {
-	cache->refreshed = 1;
-
-	free(cache->codes);
-	free(cache->names);
-	cache->codes = NULL;
-	cache->names = NULL;
-
-	sts = pmGetInDom(indom, &cache->codes, &cache->names);
-	if (sts < 1) {
-	    if (sts < 0)
-		cache->refreshed = 0;
-	    cache->size = 0;
-	}
-	else {
-	    cache->size = sts;
-	}
-	/*
-	 * NB: Even if the pmGetInDom failed, we can proceed with
-	 * decoding the instance values.  At worst, they won't get
-	 * supplied with instance names.
-	 */
-	sts = 0;
     }
 
     /*
@@ -1003,27 +1035,9 @@ pmfg_fetch_indom(pmFG pmfg, pmFGI item, pmResult *newResult)
 	if (item->u.indom.output_inst_codes)
 	    item->u.indom.output_inst_codes[j] = jv->inst;
 
-	/*
-	 * Look up the instance name for the user, searching the cached
-	 * results from pmGetIndom.
-	 */
-	if (item->u.indom.output_inst_names) {
-	    if (cache == NULL)
-		item->u.indom.output_inst_names[j] = NULL;
-	    else {
-	        for (k = 0; k < cache->size; k++) {
-		    if (cache->codes[k] == jv->inst) {
-			/*
-			 * NB: copy the indom name char* by value.
-			 * User may not modify / free this pointer,
-			 * nor use it after subsequent fetch / delete.
-			 */
-			item->u.indom.output_inst_names[j] = cache->names[k];
-			break;
-		    }
-		}
-	    }
-	}
+	if (item->u.indom.output_inst_names)
+	    item->u.indom.output_inst_names[j] =
+		pmfg_inst_name(item->u.indom.names, jv->inst);
 
 	/* Fetch & convert the actual value. */
 	if (item->u.indom.conv.rate_convert ||
@@ -1803,10 +1817,8 @@ pmClearFetchGroup(pmFG pmfg)
     pmfg->unique_pmids = NULL;
     pmfg->num_unique_pmids = 0;
 
-    for (n = 0; n < pmfg->num_unique_indoms; n++) {
-	free(pmfg->unique_indoms[n].codes);
-	free(pmfg->unique_indoms[n].names);
-    }
+    for (n = 0; n < pmfg->num_unique_indoms; n++)
+	pmfg_release_names(pmfg->unique_indoms[n].current);
     if (pmfg->unique_indoms)
 	free(pmfg->unique_indoms);
     pmfg->unique_indoms = NULL;

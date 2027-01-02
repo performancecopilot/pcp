@@ -47,6 +47,8 @@ test_indoms(void)
     int values_stss[almost_bins];
     int values_inst_codes[almost_bins];
     char *values_inst_names[almost_bins];
+    char *bin_names[9];
+    unsigned int nbins;
     int values_sts;
     int i;
 
@@ -61,6 +63,13 @@ test_indoms(void)
 				   &values_sts);
     pcp_assert(sts);
 
+    /* Fetch sample.bin first.  The unknown instances in sample.bogus_bin
+     * force a refresh of the shared domain while these names are in use. */
+    sts = pmExtendFetchGroup_indom(fg, "sample.bin", "instant",
+				   NULL, bin_names, NULL, PM_TYPE_32,
+				   NULL, 9, &nbins, NULL);
+    pcp_assert(sts);
+
     for (i = 0; i < 3; i++) {
 	int j;
 
@@ -68,6 +77,11 @@ test_indoms(void)
 	pcp_assert(sts);
 
 	fg_assert(values_sts == PM_ERR_TOOBIG); /* 5 < 9 */
+	fg_assert(nbins == 9);
+	for (j = 0; j < 9; j++) {
+	    fg_assert(bin_names[j] != NULL);
+	    fg_assert(atoi(bin_names[j]+4) == (j+1)*100);
+	}
 
 	for (j = 0; j < almost_bins; j++) {
 	    fg_assert((i==0) || (values_stss[j] == 0));
