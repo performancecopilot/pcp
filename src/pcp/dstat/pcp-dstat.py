@@ -54,6 +54,7 @@ def py3round(number, ndigits=None):
 
 TIMEFMT = os.getenv('DSTAT_TIMEFMT') or '%d-%m %H:%M:%S'
 TIMEMIN = '%H:%M:%S'
+NSEC_PER_SEC = 1000000000
 
 NOUNITS = pmapi.pmUnits()
 
@@ -557,6 +558,8 @@ class DstatTool(object):
         self.metrics = OrderedDict()
         self.pmfg = None
         self.pmfg_ts = None
+        self.prev_timestamp = None
+        self.snooze_ns = None
 
         ### Initialise output device
         self.term = DstatTerminal()
@@ -622,10 +625,10 @@ class DstatTool(object):
         timermin = DstatTimePlugin('times', 'system', 8)  # short-format
         epoch = DstatTimePlugin('epoch', 'epoch', 10)
         epochadv = DstatTimePlugin('epoch-adv', 'epoch', 14)
-        names = [timer.name, timeradv.name, timermin.name, epoch.name, epochadv.name]
-        self.timelist = [timer, timeradv, timermin, epoch, epochadv]
-        self.timeplugins = names
-        self.allplugins.append(names)
+        snooze = DstatTimePlugin('snooze', 'time', 8)
+        self.timelist = [timer, timeradv, timermin, epoch, epochadv, snooze]
+        self.timeplugins = [plugin.name for plugin in self.timelist]
+        self.allplugins.append(self.timeplugins)
 
     def prepare_regex(self, value):
         try:
@@ -822,6 +825,7 @@ class DstatTool(object):
         opts.pmSetLongOption('times', 0, 'u', '', 'enable a short time output format (HH:MM::SS)')
         opts.pmSetLongOption('epoch', 0, 'T', '', 'enable time counter (seconds since epoch)')
         opts.pmSetLongOption('epoch-adv', 0, None, '', 'enable time counter (milliseconds since epoch)')
+        opts.pmSetLongOption('snooze', 0, None, '', 'show time spent between updates in seconds')
         opts.pmSetLongOption('sys', 0, 'y', '', 'enable system stats')
         opts.pmSetLongOptionText('')
         opts.pmSetLongOption('aio', 0, None, '', 'enable aio stats')
@@ -1224,10 +1228,52 @@ class DstatTool(object):
         return string
 
     @staticmethod
-    def showtime(plugin, stamp):
+    def timestamp_delta(timestamp, prev_timestamp):
+        "Return the elapsed nanoseconds between two sample timestamps"
+        s = timestamp.tv_sec - prev_timestamp.tv_sec
+        n = timestamp.tv_nsec - prev_timestamp.tv_nsec
+        return s * NSEC_PER_SEC + n
+
+    def update_snooze(self, update):
+        "Measure each update from the previous completed interval"
+        if 'snooze' not in self.plugins:
+            return
+        stamp = self.pmfg_ts.value
+        self.snooze_ns = None
+        if self.prev_timestamp is not None:
+            self.snooze_ns = self.timestamp_delta(stamp, self.prev_timestamp)
+        if self.update and self.prev_timestamp is not None:
+            # Live updates run once a second. Advance on the first tick
+            # at or after each deadline, even for fractional delays.
+            interval_ns = self.interval.tv_sec * NSEC_PER_SEC + self.interval.tv_nsec
+            elapsed_ns = round(update * NSEC_PER_SEC)
+            if elapsed_ns % interval_ns >= NSEC_PER_SEC:
+                return
+        # The fetch group overwrites the same timespec on every fetch.
+        self.prev_timestamp = pmapi.timespec(stamp.tv_sec, stamp.tv_nsec)
+
+    def format_snooze(self, width=None):
+        "Fit elapsed seconds to the column, keeping milliseconds for CSV"
+        if self.snooze_ns is None or self.snooze_ns < 0:
+            return '-'
+        # As in pmrep, reduce precision before giving up on a wide number.
+        # Round from the original nanoseconds to avoid double rounding.
+        for precision in range(3, -1, -1):
+            rounded = round(self.snooze_ns, precision - 9)
+            seconds, nanos = divmod(rounded, NSEC_PER_SEC)
+            value = str(seconds)
+            if precision:
+                value += ('.%09d' % nanos)[:precision + 1]
+            if width is None or len(value) <= width:
+                return value
+        return pmconfig.TRUNC
+
+    def showtime(self, plugin, stamp, width=None):
         "Format a sample time stamp"
         value = ''
-        if plugin.name in ['epoch', 'epoch-adv']:    # time in seconds
+        if plugin.name == 'snooze':
+            return self.format_snooze(width)
+        elif plugin.name in ['epoch', 'epoch-adv']:    # time in seconds
             value = str(int(stamp.value))
         elif plugin.name in ['time', 'time-adv']:    # formatted time
             value = stamp().strftime(TIMEFMT)
@@ -1251,7 +1297,7 @@ class DstatTool(object):
 
     def tshow(self, plugin, stamp):
         "Display sample time stamp"
-        value = self.showtime(plugin, stamp)
+        value = self.showtime(plugin, stamp, plugin.width)
         line = self.cprint(value, NOUNITS, 's', None, plugin.width, None)
         #sys.stderr.write("tshow result:\n%s%s\n" % (line, THEME['default']))
         return line
@@ -1832,6 +1878,8 @@ class DstatTool(object):
             self.pmfg.fetch()
         except pmapi.pmErr as fetcherr:
             raise fetcherr
+
+        self.update_snooze(update)
 
         # Calculate all objects (visible, invisible)
         onovalues = self.novalues

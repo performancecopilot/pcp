@@ -238,9 +238,16 @@ enable swap stats (used, free)
 .TP
 \fB\-S\fR \fIswap1,total\fR
 include swap1 and total (when using \fB\-s\fR/\fB\-\-swap\fR)
-.PP
+.TP
 \fB\-\-snooze\fR
-show time spent between updates in seconds
+show elapsed seconds since the last final update with up to three decimal places.
+Intermediate updates use the same starting time until the next final update.
+During archive replay, elapsed time is calculated from sample timestamps,
+independently of playback speed.
+A dash indicates the first sample or a timestamp earlier than the starting time.
+The terminal shows fewer decimal places for long intervals and \fBxxx\fR
+if even the rounded whole seconds do not fit.
+CSV output retains millisecond precision.
 .TP
 \fB\-t\fR, \fB\-\-time\fR
 enable time/date output (try \fB\-\-time-adv\fR for millisecond precision,
