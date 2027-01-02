@@ -1157,6 +1157,9 @@ class DstatTool(object):
                     continue
                 plugin.mgroup.append(name)   # metric names
 
+        # A selector with no matching instances leaves no columns to display.
+        self.totlist = [plugin for plugin in self.totlist if plugin.mgroup]
+
         for i, metric in enumerate(self.metrics):
             plugin = self.metrics[metric][12]
             insts = self.pmconfig.insts[i]
