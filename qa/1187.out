@@ -79,8 +79,8 @@ All Disks
 
 Zero Disks
 === std out
-----system---- ----total-usage----  -net/total- ---paging-- ---system--
-     time     |usr sys idl wai stl|| recv  send|  in   out | int   csw 
+----system---- ----total-usage---- -net/total- ---paging-- ---system--
+     time     |usr sys idl wai stl| recv  send|  in   out | int   csw
 10-02 17:04:49|                   |           |           |           
 10-02 17:04:50| 13   0  85   0   0| 455B   98B|   0     0 |3060  5547 
 10-02 17:04:51| 13   0  88   0   0|  15k  909B|   0     0 |1772  2948 
@@ -88,6 +88,23 @@ Zero Disks
 === std err
 === done
 
+Missing disk between timestamps
+=== std out
+----system---- --epoch---
+     time     |  epoch
+10-02 17:04:49|1676009089
+10-02 17:04:50|1676009090
+10-02 17:04:51|1676009091
+10-02 17:04:52|1676009092
+=== std err
+=== done
+
+"system","epoch"
+"time","epoch"
+10-02 17:04:49,1676009089
+10-02 17:04:50,1676009090
+10-02 17:04:51,1676009091
+10-02 17:04:52,1676009092
 Disk
 === std out
 ----system---- --io/total-
@@ -123,8 +140,8 @@ Memory
 
 Per Interface
 === std out
-----system---- 
-     time     |
+----system----
+     time
 10-02 17:04:49
 10-02 17:04:50
 10-02 17:04:51
@@ -134,8 +151,8 @@ Per Interface
 
 Per Interface in bits
 === std out
-----system---- 
-     time     |
+----system----
+     time
 10-02 17:04:49
 10-02 17:04:50
 10-02 17:04:51
@@ -145,8 +162,8 @@ Per Interface in bits
 
 Per Interface packets
 === std out
-----system---- 
-     time     |
+----system----
+     time
 10-02 17:04:49
 10-02 17:04:50
 10-02 17:04:51

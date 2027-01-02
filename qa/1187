@@ -43,7 +43,8 @@ dstat_archive()
     $pcp_options dstat --time $options 1 3 >$tmp.out 2>$tmp.err
 
     echo "=== std out"
-    cat $tmp.out
+    # Trim padding when time is the only column, preserving stray separators.
+    sed '/^ *time *$/s/ *$//' "$tmp.out"
     echo "=== std err"
     cat $tmp.err
     echo "=== done" && echo
@@ -87,7 +88,11 @@ dstat_nvidiagpu "NVIDIA GPU" --nvidia-gpu
 dstat_amdgpu "AMD GPU" --amd-gpu -G 0
 dstat "Per Disk" --disk -D vda,total --disk-wait
 dstat "All Disks" --disk --full
-dstat "Zero Disks" --all -D --full
+{
+    dstat "Zero Disks" --all -D --full
+    dstat "Missing disk between timestamps" --disk -D nosuchdisk --epoch -o "$tmp.missing"
+} | sed '/^ *time /s/ *$//'
+sed '1,4d' "$tmp.missing"
 dstat "Disk" --io
 dstat "Kernel" --ipc --sys --utmp
 dstat "Memory" --mem-adv --swap
